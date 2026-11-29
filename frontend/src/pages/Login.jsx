@@ -1,15 +1,12 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import {
   Mail,
   Lock,
-  ArrowLeft,
   ArrowRight,
   Package,
-  ShieldCheck,
-  UserRound,
 } from "lucide-react";
-import { loginAdmin, loginEmployee } from "../services/authService";
+import { loginUser } from "../services/authService";
 
 function Login() {
   const navigate = useNavigate();
@@ -21,8 +18,6 @@ function Login() {
 
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [accountType, setAccountType] = useState(null);
-
   const { email, password } = formData;
 
   const handleChange = (e) => {
@@ -39,14 +34,12 @@ function Login() {
     setLoading(true);
 
     try {
-      const login = accountType === "employee" ? loginEmployee : loginAdmin;
-
-      await login({
+      await loginUser({
         email,
         password,
       });
 
-      navigate(accountType === "employee" ? "/assets" : "/dashboard");
+      navigate("/dashboard");
     } catch (error) {
       setError(
         error?.message || "Invalid email or password. Please try again."
@@ -54,16 +47,6 @@ function Login() {
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleAccountTypeSelect = (type) => {
-    setAccountType(type);
-    setError("");
-  };
-
-  const handleBack = () => {
-    setAccountType(null);
-    setError("");
   };
 
   return (
@@ -115,69 +98,23 @@ function Login() {
               </span>
             </div>
 
-            {accountType === null && (
-              <div className="mb-8">
-                <h2 className="text-3xl font-bold text-slate-100">
-                  Welcome back
-                </h2>
+            <div className="mb-8">
+              <h2 className="text-3xl font-bold text-slate-100">
+                Welcome back
+              </h2>
 
-                <p className="text-slate-400 mt-2">
-                  Login to your account
-                </p>
+              <p className="text-slate-400 mt-2">
+                Login to your account
+              </p>
+            </div>
+
+            {error && (
+              <div className="mb-6 rounded-lg border border-red-800 bg-red-950 px-4 py-3 text-sm text-red-300">
+                {error}
               </div>
             )}
 
-            {accountType === null ? (
-              <div className="space-y-4">
-                <p className="text-sm font-medium text-slate-300">
-                  Login as
-                </p>
-
-                <div className="grid grid-cols-1 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => handleAccountTypeSelect("admin")}
-                    className="flex items-center justify-between rounded-lg border border-slate-600 bg-slate-950 px-4 py-4 text-left text-sm font-semibold text-slate-200 transition hover:border-blue-500 hover:bg-blue-950"
-                  >
-                    <span className="flex items-center gap-3">
-                      <ShieldCheck size={19} className="text-blue-400" />
-                      Admin
-                    </span>
-                    <ArrowRight size={18} className="text-slate-400" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleAccountTypeSelect("employee")}
-                    className="flex items-center justify-between rounded-lg border border-slate-600 bg-slate-950 px-4 py-4 text-left text-sm font-semibold text-slate-200 transition hover:border-blue-500 hover:bg-blue-950"
-                  >
-                    <span className="flex items-center gap-3">
-                      <UserRound size={19} className="text-blue-400" />
-                      Employee
-                    </span>
-                    <ArrowRight size={18} className="text-slate-400" />
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={handleBack}
-                  className="mb-12 flex items-center gap-2 text-sm font-medium text-slate-400 transition hover:text-slate-200"
-                  aria-label="Choose a different account type"
-                >
-                  <ArrowLeft size={18} />
-                  Back
-                </button>
-
-                {error && (
-                  <div className="mb-6 rounded-lg border border-red-800 bg-red-950 px-4 py-3 text-sm text-red-300">
-                    {error}
-                  </div>
-                )}
-
-                <form onSubmit={handleSubmit} className="space-y-5">
+            <form onSubmit={handleSubmit} className="space-y-5">
                   <div>
                     <label
                       htmlFor="email"
@@ -240,21 +177,11 @@ function Login() {
                     {loading ? "Logging in..." : "Login"}
                     {!loading && <ArrowRight size={18} />}
                   </button>
-                </form>
-              </>
-            )}
+            </form>
 
-            {accountType === null && (
-              <p className="text-center text-sm text-slate-400 mt-auto pt-8">
-                Don't have an account?{" "}
-                <Link
-                  to="/register"
-                  className="font-semibold text-blue-600 hover:text-blue-700"
-                >
-                  Register
-                </Link>
-              </p>
-            )}
+            <p className="text-center text-sm text-slate-400 mt-auto pt-8">
+              Don't have an account? Contact your administrator.
+            </p>
 
           </div>
         </div>
