@@ -24,7 +24,7 @@ export const getMyAssets = async (req, res) => {
           a.*,
           e.name AS employee_name
        FROM assets a
-       INNER JOIN employees e ON e.id = a.employee_id
+       INNER JOIN users e ON e.id = a.employee_id
        WHERE a.employee_id = $1
        ORDER BY a.id DESC`,
       [employeeId]
@@ -53,7 +53,7 @@ export const getAllAssets = async (req, res) => {
         a.*,
         COALESCE(e.name, a.assigned_to) AS employee_name
       FROM assets a
-      LEFT JOIN employees e
+      LEFT JOIN users e
         ON a.employee_id = e.id
       ${isEmployee ? "WHERE a.employee_id = $1" : ""}
       ORDER BY a.id DESC
@@ -144,7 +144,7 @@ export const createAsset = async (req, res) => {
       employee_id !== ""
     ) {
       const employeeResult = await pool.query(
-        "SELECT id FROM employees WHERE id = $1",
+        "SELECT id FROM users WHERE id = $1",
         [employee_id]
       );
 
@@ -259,7 +259,7 @@ export const updateAsset = async (req, res) => {
             requestedEmployeeId !== ""
         ) {
             const employeeResult = await pool.query(
-                "SELECT id, name FROM employees WHERE id = $1",
+                "SELECT id, name FROM users WHERE id = $1",
                 [requestedEmployeeId]
             );
 
