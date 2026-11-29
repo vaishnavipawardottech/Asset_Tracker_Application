@@ -1,40 +1,89 @@
-import { useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
+import { useState } from "react";
 
 import {
     LayoutDashboard,
     Users,
     Laptop,
+    Plus,
     ChevronDown,
     ChevronRight,
-    Plus,
-    List,
     LogOut,
-    Package
+    Package,
+    Shield,
+    Building2,
+    KeyRound,
+    ClipboardCheck,
+    Inbox,
+    Wrench,
+    FilePlus,
 } from "lucide-react";
 import { getCurrentUser } from "../services/authService";
 
 const Sidebar = () => {
-    const [employeesOpen, setEmployeesOpen] = useState(true);
-    const [assetsOpen, setAssetsOpen] = useState(true);
-
     const navigate = useNavigate();
+    const [userManagementOpen, setUserManagementOpen] = useState(true);
 
     const user = getCurrentUser() || {};
-    const isEmployee = localStorage.getItem("accountType") === "employee";
+    const roles = Array.isArray(user.roles) ? user.roles : [];
+
+    let roleTitle = "Employee";
+    let menuItems = [];
+
+    if (roles.includes("SUPER_ADMIN")) {
+        roleTitle = "Super Admin";
+        menuItems = [
+            { label: "Dashboard", to: "/dashboard", icon: LayoutDashboard },
+            {
+                label: "User Management",
+                icon: Users,
+                expandable: true,
+                subItems: [
+                    { label: "All Users", to: "/employees" },
+                    { label: "Add Manager", to: "/employees/add" },
+                    { label: "Add IT Admin", to: "/employees/add" },
+                    { label: "Add Employee", to: "/employees/add" },
+                ],
+            },
+            { label: "Departments", icon: Building2 },
+            { label: "Roles & Permissions", icon: KeyRound },
+            { label: "Asset Management", to: "/assets", icon: Laptop },
+        ];
+    } else if (roles.includes("MANAGER")) {
+        roleTitle = "Manager";
+        menuItems = [
+            { label: "Dashboard", to: "/dashboard", icon: LayoutDashboard },
+            { label: "My Employees", to: "/employees", icon: Users },
+            { label: "Add Employee", to: "/employees/add", icon: Plus },
+            { label: "Pending Approvals", icon: ClipboardCheck },
+            { label: "Department Requests", icon: Inbox },
+            { label: "My Assets", to: "/assets", icon: Laptop },
+        ];
+    } else if (roles.includes("IT_ADMIN")) {
+        roleTitle = "IT Admin";
+        menuItems = [
+            { label: "Dashboard", to: "/dashboard", icon: LayoutDashboard },
+            { label: "All Assets", to: "/assets", icon: Laptop },
+            { label: "Add Asset", to: "/assets/add", icon: Plus },
+            { label: "Approved Requests", icon: ClipboardCheck },
+            { label: "Assigned to Me", icon: Inbox },
+            { label: "Maintenance Requests", icon: Wrench },
+        ];
+    } else if (roles.includes("EMPLOYEE")) {
+        roleTitle = "Employee";
+        menuItems = [
+            { label: "Dashboard", to: "/dashboard", icon: LayoutDashboard },
+            { label: "My Assets", to: "/assets", icon: Laptop },
+            { label: "Create Request", icon: FilePlus },
+            { label: "My Requests", icon: Inbox },
+        ];
+    }
 
     const linkClass = ({ isActive }) =>
         `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${
             isActive
                 ? "bg-blue-600 text-white"
                 : "text-slate-300 hover:bg-slate-800 hover:text-white"
-        }`;
-
-    const subLinkClass = ({ isActive }) =>
-        `flex items-center gap-3 rounded-lg px-3 py-2 text-sm ${
-            isActive
-                ? "bg-slate-700 text-white"
-                : "text-slate-400 hover:bg-slate-800 hover:text-white"
         }`;
 
     const logout = () => {
@@ -57,98 +106,79 @@ const Sidebar = () => {
                 </h1>
             </div>
 
+            <div className="flex h-14 items-center gap-3 border-b border-slate-800 px-6 text-base font-semibold text-slate-100">
+                <Shield className="text-slate-300" size={20} />
+                {roleTitle}
+            </div>
+
             <nav className="flex-1 space-y-2 overflow-y-auto p-4">
+                {menuItems.map((item) => {
+                    const Icon = item.icon;
 
-                {!isEmployee && (
-                    <NavLink to="/dashboard" className={linkClass}>
-                        <LayoutDashboard size={19} />
-                        Dashboard
-                    </NavLink>
-                )}
-
-                {/* Employees */}
-                {!isEmployee && <div>
-                    <button
-                        onClick={() => setEmployeesOpen(!employeesOpen)}
-                        className="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-sm text-slate-300 hover:bg-slate-800"
-                    >
-                        <span className="flex items-center gap-3">
-                            <Users size={19} />
-                            Employees
-                        </span>
-
-                        {employeesOpen
-                            ? <ChevronDown size={17} />
-                            : <ChevronRight size={17} />
-                        }
-                    </button>
-
-                    {employeesOpen && (
-                        <div className="ml-5 mt-2 space-y-1 border-l border-slate-700 pl-3">
-
-                            <NavLink
-                                to="/employees"
-                                end
-                                className={subLinkClass}
-                            >
-                                {/* <List size={16} /> */}
-                                All Employees
-                            </NavLink>
-
-                            <NavLink
-                                to="/employees/add"
-                                className={subLinkClass}
-                            >
-                                {/* <Plus size={16} /> */}
-                                Add Employee
-                            </NavLink>
-
-                        </div>
-                    )}
-                </div>}
-
-                {/* Assets */}
-                <div>
-                    <button
-                        onClick={() => setAssetsOpen(!assetsOpen)}
-                        className="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-sm text-slate-300 hover:bg-slate-800"
-                    >
-                        <span className="flex items-center gap-3">
-                            <Laptop size={19} />
-                            Assets
-                        </span>
-
-                        {assetsOpen
-                            ? <ChevronDown size={17} />
-                            : <ChevronRight size={17} />
-                        }
-                    </button>
-
-                    {assetsOpen && (
-                        <div className="ml-5 mt-2 space-y-1 border-l border-slate-700 pl-3">
-
-                            <NavLink
-                                to="/assets"
-                                end
-                                className={subLinkClass}
-                            >
-                                {/* <List size={16} /> */}
-                                {isEmployee ? "My Assets" : "All Assets"}
-                            </NavLink>
-
-                            {!isEmployee && (
-                                <NavLink
-                                    to="/assets/add"
-                                    className={subLinkClass}
+                    if (item.expandable) {
+                        return (
+                            <div key={item.label}>
+                                <button
+                                    type="button"
+                                    onClick={() => setUserManagementOpen((open) => !open)}
+                                    className="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-sm text-slate-300 transition hover:bg-slate-800 hover:text-white"
                                 >
-                                    {/* <Plus size={16} /> */}
-                                    Create Asset
-                                </NavLink>
-                            )}
+                                    <span className="flex items-center gap-3">
+                                        <Icon size={19} />
+                                        {item.label}
+                                    </span>
+                                    {userManagementOpen
+                                        ? <ChevronDown size={17} />
+                                        : <ChevronRight size={17} />}
+                                </button>
 
-                        </div>
-                    )}
-                </div>
+                                {userManagementOpen && (
+                                    <div className="ml-5 mt-1 space-y-1 border-l border-slate-700 pl-3">
+                                        {item.subItems.map((subItem) => (
+                                            <NavLink
+                                                key={subItem.label}
+                                                to={subItem.to}
+                                                className={({ isActive }) =>
+                                                    `block rounded-lg px-3 py-2 text-sm transition ${
+                                                        isActive
+                                                            ? "bg-slate-700 text-white"
+                                                            : "text-slate-400 hover:bg-slate-800 hover:text-white"
+                                                    }`
+                                                }
+                                            >
+                                                {subItem.label}
+                                            </NavLink>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        );
+                    }
+
+                    if (!item.to) {
+                        return (
+                            <div
+                                key={item.label}
+                                className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-300"
+                            >
+                                <Icon size={19} />
+                                {item.label}
+                            </div>
+                        );
+                    }
+
+                    return (
+                        <NavLink
+                            key={item.label}
+                            to={item.to}
+                            end={item.to === "/dashboard"}
+                            className={linkClass}
+                        >
+                            <Icon size={19} />
+                            {item.label}
+                        </NavLink>
+                    );
+                })}
             </nav>
 
             <div className="border-t border-slate-800 p-4">
