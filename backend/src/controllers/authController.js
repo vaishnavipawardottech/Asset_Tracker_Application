@@ -247,6 +247,41 @@ export const getMe = async (req, res) => {
   }
 };
 
+export const getUsers = async (req, res) => {
+  if (!requireUserManagement(req, res)) {
+    return;
+  }
+
+  try {
+    const result = await pool.query(
+      `SELECT
+         u.id,
+         u.name,
+         u.email,
+         u.phone,
+         u.department_id AS "departmentId",
+         u.designation,
+         u.manager_id AS "managerId",
+         u.is_active AS "isActive",
+         u.created_at AS "createdAt",
+         COALESCE(
+           json_agg(DISTINCT r.name) FILTER (WHERE r.name IS NOT NULL),
+           '[]'
+         ) AS roles
+       FROM users u
+       LEFT JOIN user_roles ur ON ur.user_id = u.id
+       LEFT JOIN roles r ON r.id = ur.role_id
+       GROUP BY u.id
+       ORDER BY u.created_at DESC`
+    );
+
+    return res.status(200).json({ users: result.rows });
+  } catch (error) {
+    console.error("Get users error:", error);
+    return res.status(500).json({ message: "Internal server error" });
+  }
+};
+
 export const changePassword = async (req, res) => {
   try {
     const { currentPassword, newPassword } = req.body;
@@ -292,17 +327,32 @@ const createUser = async (req, res, roleName) => {
   const {
     name,
     email,
-    password,
     phone = null,
     departmentId = null,
     designation = null,
     managerId = null,
   } = req.body;
-  const validationError = validateCredentials(email, password);
+  const defaultPasswords = {
+    MANAGER: "manager@test",
+    IT_ADMIN: "itadmin@test",
+    EMPLOYEE: "employee@test",
+  };
+  const password = defaultPasswords[roleName];
 
-  if (validationError || typeof name !== "string" || !name.trim()) {
+  if (
+    typeof email !== "string" ||
+    !email.trim() ||
+    typeof name !== "string" ||
+    !name.trim()
+  ) {
     return res.status(400).json({
-      message: validationError || "Name, email, and password are required",
+      message: "Name and email are required",
+    });
+  }
+
+  if (!password) {
+    return res.status(400).json({
+      message: "Unsupported role",
     });
   }
 
@@ -366,5 +416,6 @@ const createUser = async (req, res, roleName) => {
   }
 };
 
-export const createManager = (req, res) => createUser(req, res, "MANAGER");
-export const createUserAccount = (req, res) => createUser(req, res, "EMPLOYEE");
+export const registerManager = (req, res) => createUser(req, res, "MANAGER");
+export const registerITAdmin = (req, res) => createUser(req, res, "IT_ADMIN");
+export const registerEmployee = (req, res) => createUser(req, res, "EMPLOYEE");
