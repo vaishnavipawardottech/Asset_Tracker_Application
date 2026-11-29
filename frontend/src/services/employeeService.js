@@ -15,7 +15,7 @@ export const getEmployeeWithAssets = async (id) => {
 };
 
 export const createEmployee = async (employee) => {
-    return await apiRequest("/employees", {
+    return await apiRequest("/users/employees", {
         method: "POST",
         body: JSON.stringify(employee)
     });
