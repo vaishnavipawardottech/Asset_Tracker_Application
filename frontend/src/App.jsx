@@ -8,6 +8,7 @@ import {
 import Layout from "./components/Layout";
 
 import Dashboard from "./pages/Dashboard";
+import AdminDashboard from "./pages/AdminDashboard";
 import Employees from "./pages/Employees";
 import AddEmployee from "./pages/AddEmployee";
 import EmployeeDetails from "./pages/EmployeeDetails";
@@ -18,8 +19,12 @@ import AddAsset from "./pages/AddAsset";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import ProtectedRoute from "./components/ProtectedRoute";
+import { getCurrentUser } from "./services/authService";
 
 function App() {
+    const user = getCurrentUser();
+    const isSuperAdmin = user?.roles?.includes("SUPER_ADMIN");
+
     return (
         <BrowserRouter>
             <Routes>
@@ -36,7 +41,7 @@ function App() {
                 >
                     <Route
                         path="/dashboard"
-                        element={<Dashboard />}
+                        element={isSuperAdmin ? <AdminDashboard /> : <Dashboard />}
                     />
 
                     <Route
