@@ -18,13 +18,13 @@ export const registerUser = async (emailOrData, password) => {
   return data;
 };
 
-const storeLoginSession = (data, accountType, user) => {
+const storeLoginSession = (data, user) => {
   if (!data.accessToken) {
     throw new Error("Login response does not contain an access token");
   }
 
   localStorage.setItem("accessToken", data.accessToken);
-  localStorage.setItem("accountType", accountType);
+  localStorage.removeItem("accountType");
 
   if (data.refreshToken) {
     localStorage.setItem("refreshToken", data.refreshToken);
@@ -49,40 +49,41 @@ const getCredentials = (emailOrData, password) => {
   };
 };
 
-export const loginAdmin = async (emailOrData, password) => {
-  const credentials = getCredentials(emailOrData, password);
-  const data = await apiRequest("/admin/login", {
-    method: "POST",
-    body: JSON.stringify(credentials),
-  });
+// export const loginAdmin = async (emailOrData, password) => {
+//   return loginUser(emailOrData, password);
+// };
 
-  return storeLoginSession(data, "admin", data.user);
-};
+// export const loginEmployee = async (emailOrData, password) => {
+//   return loginUser(emailOrData, password);
+// };
 
-export const loginEmployee = async (emailOrData, password) => {
-  const credentials = getCredentials(emailOrData, password);
-  const data = await apiRequest("/employees/login", {
-    method: "POST",
-    body: JSON.stringify(credentials),
-  });
-
-  return storeLoginSession(data, "employee", data.employee);
-};
-
-// Backward-compatible admin login helper.
+// Unified login for all users.
 export const loginUser = async (emailOrData, password) => {
-  return loginAdmin(emailOrData, password);
+  const credentials = getCredentials(emailOrData, password);
+  const data = await apiRequest("/auth/login", {
+    method: "POST",
+    body: JSON.stringify(credentials),
+  });
+
+  storeLoginSession(data);
+
+  const meResponse = await apiRequest("/auth/me", {
+    method: "GET",
+  });
+
+  if (!meResponse.user) {
+    throw new Error("Unable to retrieve the logged-in user details");
+  }
+
+  localStorage.setItem("user", JSON.stringify(meResponse.user));
+  return meResponse.user;
 };
 
 // Logout user
 export const logoutUser = async () => {
   try {
     if (getAccessToken()) {
-      const accountType = localStorage.getItem("accountType") || "admin";
-      const logoutEndpoint =
-        accountType === "employee" ? "/employees/logout" : "/admin/logout";
-
-      await apiRequest(logoutEndpoint, {
+      await apiRequest("/auth/logout", {
         method: "POST",
       });
     }
