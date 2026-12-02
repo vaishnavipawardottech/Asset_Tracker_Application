@@ -9,22 +9,35 @@ import Layout from "./components/Layout";
 
 import Dashboard from "./pages/Dashboard";
 import AdminDashboard from "./pages/AdminDashboard";
-import Employees from "./pages/Employees";
+import Users from "./pages/Users";
 import AddEmployee from "./pages/AddEmployee";
+import AddManager from "./pages/AddManager";
+import AddITAdmin from "./pages/AddITAdmin";
 import EmployeeDetails from "./pages/EmployeeDetails";
+import Departments from "./pages/Departments";
+import AddDepartment from "./pages/AddDepartment";
+import DepartmentEmployees from "./pages/DepartmentEmployees";
+import DepartmentManagers from "./pages/DepartmentManagers";
 
 import Assets from "./pages/Assets";
 import AddAsset from "./pages/AddAsset";
+import AssignAsset from "./pages/AssignAsset";
+import AssetAssignment from "./pages/AssetAssignment";
+import Requests from "./pages/Requests";
 
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { getCurrentUser } from "./services/authService";
 
-function App() {
+const RoleDashboard = () => {
     const user = getCurrentUser();
-    const isSuperAdmin = user?.roles?.includes("SUPER_ADMIN");
+    return user?.roles?.includes("SUPER_ADMIN")
+        ? <AdminDashboard />
+        : <Dashboard />;
+};
 
+function App() {
     return (
         <BrowserRouter>
             <Routes>
@@ -41,17 +54,47 @@ function App() {
                 >
                     <Route
                         path="/dashboard"
-                        element={isSuperAdmin ? <AdminDashboard /> : <Dashboard />}
+                        element={<RoleDashboard />}
                     />
 
                     <Route
                         path="/employees"
-                        element={<Employees />}
+                        element={<Users />}
                     />
 
                     <Route
                         path="/employees/add"
                         element={<AddEmployee />}
+                    />
+
+                    <Route
+                        path="/users/add-manager"
+                        element={<AddManager />}
+                    />
+
+                    <Route
+                        path="/users/add-it-admin"
+                        element={<AddITAdmin />}
+                    />
+
+                    <Route
+                        path="/departments"
+                        element={<Departments />}
+                    />
+
+                    <Route
+                        path="/departments/add"
+                        element={<AddDepartment />}
+                    />
+
+                    <Route
+                        path="/departments/:id/employees"
+                        element={<DepartmentEmployees />}
+                    />
+
+                    <Route
+                        path="/departments/:id/managers"
+                        element={<DepartmentManagers />}
                     />
 
                     <Route
@@ -67,6 +110,26 @@ function App() {
                     <Route
                         path="/assets/add"
                         element={<AddAsset />}
+                    />
+
+                    <Route
+                        path="/assets/:id/edit"
+                        element={<AddAsset />}
+                    />
+
+                    <Route
+                        path="/assets/:id/assign"
+                        element={<AssignAsset />}
+                    />
+
+                    <Route
+                        path="/assets/:id/assignment"
+                        element={<AssetAssignment />}
+                    />
+
+                    <Route
+                        path="/requests"
+                        element={<Requests />}
                     />
                 </Route>
 

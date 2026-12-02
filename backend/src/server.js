@@ -6,6 +6,7 @@ import assetsRoutes from "./routes/assetsRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import employeeRoutes from "./routes/employeeRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
+import userRoutes from "./routes/userRoutes.js";
 import requestRoutes from "./routes/requestRoutes.js";
 import dashboardRoutes from "./routes/dashboardRoutes.js";
 import departmentRoutes from "./routes/departmentRoutes.js";
@@ -34,6 +35,7 @@ app.get("/health", (req, res) => {
 // Authentication APIs
 app.use("/api/admin", adminRoutes);
 app.use("/api", authRoutes);
+app.use("/api/users", userRoutes);
 // Asset APIs
 app.use("/api/assets", assetsRoutes);
 // Employees APIs

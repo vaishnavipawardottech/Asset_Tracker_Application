@@ -100,15 +100,6 @@ const createTokens = (user) => {
   };
 };
 
-const requireUserManagement = (req, res) => {
-  if (!req.user?.permissions?.includes("user.manage")) {
-    res.status(403).json({ message: "User management permission required" });
-    return false;
-  }
-
-  return true;
-};
-
 const validateCredentials = (email, password) => {
   if (
     typeof email !== "string" ||
@@ -247,41 +238,6 @@ export const getMe = async (req, res) => {
   }
 };
 
-export const getUsers = async (req, res) => {
-  if (!requireUserManagement(req, res)) {
-    return;
-  }
-
-  try {
-    const result = await pool.query(
-      `SELECT
-         u.id,
-         u.name,
-         u.email,
-         u.phone,
-         u.department_id AS "departmentId",
-         u.designation,
-         u.manager_id AS "managerId",
-         u.is_active AS "isActive",
-         u.created_at AS "createdAt",
-         COALESCE(
-           json_agg(DISTINCT r.name) FILTER (WHERE r.name IS NOT NULL),
-           '[]'
-         ) AS roles
-       FROM users u
-       LEFT JOIN user_roles ur ON ur.user_id = u.id
-       LEFT JOIN roles r ON r.id = ur.role_id
-       GROUP BY u.id
-       ORDER BY u.created_at DESC`
-    );
-
-    return res.status(200).json({ users: result.rows });
-  } catch (error) {
-    console.error("Get users error:", error);
-    return res.status(500).json({ message: "Internal server error" });
-  }
-};
-
 export const changePassword = async (req, res) => {
   try {
     const { currentPassword, newPassword } = req.body;
@@ -318,104 +274,3 @@ export const changePassword = async (req, res) => {
     return res.status(500).json({ message: "Internal server error" });
   }
 };
-
-const createUser = async (req, res, roleName) => {
-  if (!requireUserManagement(req, res)) {
-    return;
-  }
-
-  const {
-    name,
-    email,
-    phone = null,
-    departmentId = null,
-    designation = null,
-    managerId = null,
-  } = req.body;
-  const defaultPasswords = {
-    MANAGER: "manager@test",
-    IT_ADMIN: "itadmin@test",
-    EMPLOYEE: "employee@test",
-  };
-  const password = defaultPasswords[roleName];
-
-  if (
-    typeof email !== "string" ||
-    !email.trim() ||
-    typeof name !== "string" ||
-    !name.trim()
-  ) {
-    return res.status(400).json({
-      message: "Name and email are required",
-    });
-  }
-
-  if (!password) {
-    return res.status(400).json({
-      message: "Unsupported role",
-    });
-  }
-
-  let client;
-  let transactionStarted = false;
-  try {
-    client = await pool.connect();
-    await client.query("BEGIN");
-    transactionStarted = true;
-    const passwordHash = await bcrypt.hash(password, 12);
-    const userResult = await client.query(
-      `INSERT INTO users
-       (name, email, password_hash, phone, department_id, designation, manager_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
-       RETURNING id`,
-      [
-        name.trim(),
-        email.trim().toLowerCase(),
-        passwordHash,
-        phone,
-        departmentId,
-        designation,
-        managerId,
-      ]
-    );
-
-    const roleResult = await client.query(
-      "SELECT id FROM roles WHERE name = $1",
-      [roleName]
-    );
-    if (roleResult.rows.length === 0) {
-      throw new Error(`Required role ${roleName} does not exist`);
-    }
-
-    await client.query(
-      "INSERT INTO user_roles (user_id, role_id) VALUES ($1, $2)",
-      [userResult.rows[0].id, roleResult.rows[0].id]
-    );
-    await client.query("COMMIT");
-
-    const user = await getUserWithAccess(userResult.rows[0].id);
-    return res.status(201).json({
-      message: `${roleName} created successfully`,
-      user: publicUser(user),
-    });
-  } catch (error) {
-    if (client && transactionStarted) {
-      await client.query("ROLLBACK");
-    }
-
-    if (error.code === "23505") {
-      return res.status(409).json({ message: "A user with this email already exists" });
-    }
-
-    console.error("Create user error:", error);
-    return res.status(500).json({ message: "Internal server error" });
-  } finally {
-    if (client) {
-      client.release();
-    }
-  }
-};
-
-export const registerManager = (req, res) => createUser(req, res, "MANAGER");
-export const registerITAdmin = (req, res) => createUser(req, res, "IT_ADMIN");
-export const registerEmployee = (req, res) => createUser(req, res, "EMPLOYEE");
