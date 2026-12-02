@@ -3,7 +3,9 @@ import express from "express";
 import {
   createDepartment,
   getDepartmentById,
+  getDepartmentEmployees,
   getDepartments,
+  getDepartmentManagers,
 } from "../controllers/departmentController.js";
 import { authMiddleware } from "../middlewares/authMiddleware.js";
 
@@ -24,6 +26,8 @@ const authorize = (permission) => (req, res, next) => {
 
 router.get("/", authMiddleware, getDepartments);
 router.post("/", authMiddleware, authorize("department.manage"), createDepartment);
+router.get("/:id/employees", authMiddleware, getDepartmentEmployees);
+router.get("/:id/managers", authMiddleware, getDepartmentManagers);
 router.get("/:id", authMiddleware, getDepartmentById);
 
 export default router;
