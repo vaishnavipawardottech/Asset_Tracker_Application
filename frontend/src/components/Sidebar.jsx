@@ -22,7 +22,9 @@ import { getCurrentUser } from "../services/authService";
 
 const Sidebar = () => {
     const navigate = useNavigate();
-    const [userManagementOpen, setUserManagementOpen] = useState(true);
+    const [expandedMenus, setExpandedMenus] = useState({
+        "User Management": true
+    });
 
     const user = getCurrentUser() || {};
     const roles = Array.isArray(user.roles) ? user.roles : [];
@@ -40,14 +42,14 @@ const Sidebar = () => {
                 expandable: true,
                 subItems: [
                     { label: "All Users", to: "/employees" },
-                    { label: "Add Manager", to: "/employees/add" },
-                    { label: "Add IT Admin", to: "/employees/add" },
-                    { label: "Add Employee", to: "/employees/add" },
+                    { label: "Add Manager", to: "/users/add-manager" },
+                    { label: "Add IT Admin", to: "/users/add-it-admin" },
                 ],
             },
-            { label: "Departments", icon: Building2 },
+            { label: "Departments", to: "/departments", icon: Building2 },
             { label: "Roles & Permissions", icon: KeyRound },
             { label: "Asset Management", to: "/assets", icon: Laptop },
+            { label: "Requests", to: "/requests", icon: Inbox },
         ];
     } else if (roles.includes("MANAGER")) {
         roleTitle = "Manager";
@@ -63,8 +65,7 @@ const Sidebar = () => {
         roleTitle = "IT Admin";
         menuItems = [
             { label: "Dashboard", to: "/dashboard", icon: LayoutDashboard },
-            { label: "All Assets", to: "/assets", icon: Laptop },
-            { label: "Add Asset", to: "/assets/add", icon: Plus },
+            { label: "Asset Management", to: "/assets", icon: Laptop },
             { label: "Approved Requests", icon: ClipboardCheck },
             { label: "Assigned to Me", icon: Inbox },
             { label: "Maintenance Requests", icon: Wrench },
@@ -116,23 +117,27 @@ const Sidebar = () => {
                     const Icon = item.icon;
 
                     if (item.expandable) {
+                        const isExpanded = Boolean(expandedMenus[item.label]);
                         return (
                             <div key={item.label}>
                                 <button
                                     type="button"
-                                    onClick={() => setUserManagementOpen((open) => !open)}
+                                    onClick={() => setExpandedMenus((menus) => ({
+                                        ...menus,
+                                        [item.label]: !menus[item.label]
+                                    }))}
                                     className="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-sm text-slate-300 transition hover:bg-slate-800 hover:text-white"
                                 >
                                     <span className="flex items-center gap-3">
                                         <Icon size={19} />
                                         {item.label}
                                     </span>
-                                    {userManagementOpen
+                                    {isExpanded
                                         ? <ChevronDown size={17} />
                                         : <ChevronRight size={17} />}
                                 </button>
 
-                                {userManagementOpen && (
+                                {isExpanded && (
                                     <div className="ml-5 mt-1 space-y-1 border-l border-slate-700 pl-3">
                                         {item.subItems.map((subItem) => (
                                             <NavLink
