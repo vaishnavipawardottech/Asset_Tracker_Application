@@ -1,10 +1,10 @@
 import { apiRequest } from "./api";
+import { getCurrentUser } from "./authService";
 
 export const getAssets = async () => {
-    const endpoint =
-        localStorage.getItem("accountType") === "employee"
-            ? "/assets/my"
-            : "/assets";
+    const user = getCurrentUser();
+    const canViewAll = user?.permissions?.includes("asset.view_all");
+    const endpoint = canViewAll ? "/assets" : "/assets/my";
     const data = await apiRequest(endpoint);
 
     return Array.isArray(data)
@@ -19,10 +19,37 @@ export const createAsset = async (asset) => {
     });
 };
 
+export const getAssetById = async (id) => {
+    return await apiRequest(`/assets/${id}`);
+};
+
 export const updateAsset = async (id, asset) => {
     return await apiRequest(`/assets/${id}`, {
-        method: "PUT",
+        method: "PATCH",
         body: JSON.stringify(asset)
+    });
+};
+
+export const assignAsset = async (id, employeeId) => {
+    return await apiRequest(`/assets/${id}/assign`, {
+        method: "PATCH",
+        body: JSON.stringify({ employeeId })
+    });
+};
+
+export const getAssetAssignmentInfo = async (id) => {
+    return await apiRequest(`/assets/${id}/assignment`);
+};
+
+export const retireAsset = async (id) => {
+    return await apiRequest(`/assets/${id}/retire`, {
+        method: "PATCH"
+    });
+};
+
+export const markAssetLost = async (id) => {
+    return await apiRequest(`/assets/${id}/lost`, {
+        method: "PATCH"
     });
 };
 

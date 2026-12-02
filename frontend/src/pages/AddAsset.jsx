@@ -1,262 +1,214 @@
-import { useEffect, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
 
-import { createAsset, updateAsset } from "../services/assetService";
-import { getEmployees } from "../services/employeeService";
 import CustomDropdown from "../components/CustomDropdown";
+import {
+    createAsset,
+    getAssetById,
+    updateAsset,
+} from "../services/assetService";
+
+const emptyForm = {
+    name: "",
+    type: "",
+    serialNumber: "",
+    purchaseDate: "",
+};
 
 const AddAsset = () => {
     const navigate = useNavigate();
-    const location = useLocation();
-    const editingAsset = location.state?.asset;
-
-    const [employees, setEmployees] = useState([]);
-
-    const [form, setForm] = useState(() => ({
-        asset_name: editingAsset?.name || editingAsset?.asset_name || "",
-        asset_type: editingAsset?.type || editingAsset?.asset_type || "",
-        serial_number: editingAsset?.serial_number || "",
-        status: editingAsset?.status || "Available",
-        purchase_date: editingAsset?.purchase_date
-            ? new Date(editingAsset.purchase_date).toISOString().slice(0, 10)
-            : "",
-        employee_id: editingAsset?.employee_id
-            ? String(editingAsset.employee_id)
-            : ""
-    }));
-
-    const [loading, setLoading] = useState(false);
+    const { id } = useParams();
+    const isEditing = Boolean(id);
+    const [form, setForm] = useState(emptyForm);
+    const [loadingAsset, setLoadingAsset] = useState(isEditing);
+    const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
-    const purchaseDateRef = useRef(null);
 
     useEffect(() => {
-        getEmployees()
-            .then(setEmployees)
-            .catch(err => setError(err.message));
-    }, []);
-
-    const assignedEmployeeName = editingAsset?.employee_name || editingAsset?.assigned_to;
-    const existingEmployee = employees.find(
-        employee => employee.name === assignedEmployeeName
-    );
-    const selectedEmployeeId = form.employee_id || (
-        existingEmployee ? String(existingEmployee.id) : ""
-    );
-
-    const handleChange = (e) => {
-        const { name, value } = e.target;
-
-        if (name === "employee_id") {
-            setForm(previous => ({
-                ...previous,
-                employee_id: value,
-                status: value
-                    ? "Assigned"
-                    : previous.status === "Assigned"
-                        ? "Available"
-                        : previous.status
-            }));
+        if (!id) {
             return;
         }
 
-        if (name === "status" && !form.employee_id && value === "Assigned") {
-            return;
-        }
+        const loadAsset = async () => {
+            try {
+                const response = await getAssetById(id);
+                const asset = response.asset;
+                setForm({
+                    name: asset.name || "",
+                    type: asset.type || "",
+                    serialNumber: asset.serialNumber || asset.serial_number || "",
+                    purchaseDate: (asset.purchaseDate || asset.purchase_date || "")
+                        .toString()
+                        .slice(0, 10),
+                });
+            } catch (requestError) {
+                setError(requestError.message || "Failed to load asset");
+            } finally {
+                setLoadingAsset(false);
+            }
+        };
 
-        setForm(previous => ({
-            ...previous,
-            [name]: value
-        }));
+        loadAsset();
+    }, [id]);
+
+    const handleChange = (event) => {
+        const { name, value } = event.target;
+        setForm((current) => ({ ...current, [name]: value }));
     };
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
+    const handleSubmit = async (event) => {
+        event.preventDefault();
+        if (!form.type) {
+            setError("Select an asset type.");
+            return;
+        }
 
-        setLoading(true);
+        setSaving(true);
         setError("");
 
         try {
             const payload = {
-                ...form,
-                name: form.asset_name,
-                type: form.asset_type,
-                employee_id: selectedEmployeeId
-                    ? Number(selectedEmployeeId)
-                    : null
+                name: form.name.trim(),
+                type: form.type.trim(),
+                serialNumber: form.serialNumber.trim(),
+                purchaseDate: form.purchaseDate || null,
             };
-
-            if (editingAsset) {
-                await updateAsset(editingAsset.id, payload);
+            if (isEditing) {
+                await updateAsset(id, payload);
             } else {
                 await createAsset(payload);
             }
-
             navigate("/assets");
-
-        } catch (err) {
-            setError(err.message);
+        } catch (requestError) {
+            setError(requestError.message || "Failed to save asset");
         } finally {
-            setLoading(false);
+            setSaving(false);
         }
     };
 
     const inputClass =
         "w-full rounded-lg border border-slate-600 bg-slate-950 px-4 py-3 text-slate-100 placeholder:text-slate-500 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-900";
+
+    if (loadingAsset) {
+        return (
+            <div className="flex min-h-[50vh] items-center justify-center text-slate-400">
+                Loading asset details...
+            </div>
+        );
+    }
+
     return (
-        <div className="w-full space-y-6">
+        <div className="max-w-3xl space-y-6">
+            <button
+                type="button"
+                onClick={() => navigate("/assets")}
+                className="inline-flex items-center gap-2 text-sm text-slate-400 transition hover:text-white"
+            >
+                <ArrowLeft size={18} />
+                Back to Assets
+            </button>
 
             <div>
                 <h1 className="text-3xl font-bold text-slate-100">
-                {editingAsset ? "Edit Asset" : "Add Asset"}
+                    {isEditing ? "Edit Asset" : "Add Asset"}
                 </h1>
+                <p className="mt-1 text-sm text-slate-400">
+                    {isEditing
+                        ? "Update the asset information below."
+                        : "Enter the asset details. You can assign it after saving."}
+                </p>
             </div>
 
-            <form
-                onSubmit={handleSubmit}
-                className="max-w-3xl space-y-5"
-            >
+            {error && (
+                <div className="rounded-lg border border-red-800 bg-red-950 p-3 text-sm text-red-300">
+                    {error}
+                </div>
+            )}
 
-                {error && (
-                    <div className="rounded-lg bg-red-950 p-3 text-sm text-red-300">
-                        {error}
-                    </div>
-                )}
-
+            <form onSubmit={handleSubmit} className="space-y-5 rounded-xl border border-slate-700 bg-slate-900 p-6">
                 <div>
-                    <label className="mb-2 block text-sm font-medium">
+                    <label htmlFor="asset-name" className="mb-2 block text-sm font-medium text-slate-300">
                         Asset Name *
                     </label>
-
                     <input
-                        name="asset_name"
-                        value={form.asset_name}
+                        id="asset-name"
+                        name="name"
+                        value={form.name}
                         onChange={handleChange}
                         required
+                        maxLength={100}
                         className={inputClass}
                         placeholder="Dell Latitude 5440"
                     />
                 </div>
 
                 <div>
-                    <label className="mb-2 block text-sm font-medium">
+                    <label className="mb-2 block text-sm font-medium text-slate-300">
                         Asset Type *
                     </label>
-
                     <CustomDropdown
-                        value={form.asset_type}
-                        onChange={(value) =>
-                            handleChange({ target: { name: "asset_type", value } })
-                        }
-                        placeholder="Select type"
+                        value={form.type}
+                        onChange={(value) => handleChange({
+                            target: { name: "type", value },
+                        })}
+                        placeholder="Select asset type"
                         options={[
                             { value: "Laptop", label: "Laptop" },
                             { value: "Monitor", label: "Monitor" },
                             { value: "Mouse", label: "Mouse" },
                             { value: "Keyboard", label: "Keyboard" },
+                            { value: "Printer", label: "Printer" },
                             { value: "Other", label: "Other" },
                         ]}
                     />
                 </div>
 
                 <div>
-                    <label className="mb-2 block text-sm font-medium">
+                    <label htmlFor="asset-serial" className="mb-2 block text-sm font-medium text-slate-300">
                         Serial Number *
                     </label>
-
                     <input
-                        name="serial_number"
-                        value={form.serial_number}
+                        id="asset-serial"
+                        name="serialNumber"
+                        value={form.serialNumber}
                         onChange={handleChange}
                         required
+                        maxLength={100}
                         className={inputClass}
                         placeholder="e.g. DL-001"
                     />
                 </div>
 
                 <div>
-                    <label className="mb-2 block text-sm font-medium">
-                        Status *
-                    </label>
-
-                    <CustomDropdown
-                        value={form.status}
-                        onChange={(value) =>
-                            handleChange({ target: { name: "status", value } })
-                        }
-                        disabled={Boolean(form.employee_id)}
-                        options={[
-                            { value: "Available", label: "Available" },
-                            ...(form.employee_id
-                                ? [{ value: "Assigned", label: "Assigned" }]
-                                : []),
-                            { value: "Maintenance", label: "Maintenance" },
-                        ]}
-                    />
-                </div>
-
-                <div>
-                    <label className="mb-2 block text-sm font-medium">
+                    <label htmlFor="purchase-date" className="mb-2 block text-sm font-medium text-slate-300">
                         Purchase Date
                     </label>
-
-                    <div
-                        className="[color-scheme:dark]"
-                        onClick={() => purchaseDateRef.current?.showPicker?.()}
-                    >
-                        <input
-                            ref={purchaseDateRef}
-                            type="date"
-                            name="purchase_date"
-                            value={form.purchase_date}
-                            onChange={handleChange}
-                            className={`${inputClass} [&::-webkit-calendar-picker-indicator]:opacity-70`}
-                        />
-                    </div>
-                </div>
-
-                <div>
-                    <label className="mb-2 block text-sm font-medium">
-                        Assigned To
-                    </label>
-
-                    <CustomDropdown
-                        value={selectedEmployeeId}
-                        onChange={(value) =>
-                            handleChange({ target: { name: "employee_id", value } })
-                        }
-                        placeholder="Unassigned"
-                        options={[
-                            { value: "", label: "Unassigned" },
-                            ...employees.map((employee) => ({
-                                value: String(employee.id),
-                                label: `${employee.name} (${employee.email})`,
-                            })),
-                        ]}
+                    <input
+                        id="purchase-date"
+                        type="date"
+                        name="purchaseDate"
+                        value={form.purchaseDate}
+                        onChange={handleChange}
+                        className={`${inputClass} [color-scheme:dark]`}
                     />
                 </div>
 
-                <div className="flex justify-end gap-3 pt-4">
-
+                <div className="flex justify-end gap-3 border-t border-slate-700 pt-5">
                     <button
                         type="button"
                         onClick={() => navigate("/assets")}
-                        className="rounded-lg border border-slate-600 px-5 py-3 text-slate-300 hover:bg-slate-800"
+                        className="rounded-lg border border-slate-600 px-5 py-3 text-slate-300 transition hover:bg-slate-800"
                     >
                         Cancel
                     </button>
-
                     <button
                         type="submit"
-                        disabled={loading}
-                        className="rounded-lg bg-blue-600 px-6 py-3 font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+                        disabled={saving}
+                        className="rounded-lg bg-blue-600 px-6 py-3 font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                        {loading
-                            ? "Saving..."
-                            : editingAsset
-                                ? "Save Changes"
-                                : "Create Asset"}
+                        {saving ? "Saving..." : isEditing ? "Save Changes" : "Create Asset"}
                     </button>
-
                 </div>
             </form>
         </div>
