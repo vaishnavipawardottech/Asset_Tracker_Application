@@ -563,6 +563,7 @@ kubectl logs <pod-name> -n asset-tracker-ns
 
 Verify that the referenced Docker Hub image tags exist and that the ConfigMap and Secret were applied.
 
+---
 
 <p align="center">
         <b>Learn. Apply. Build.</b>
