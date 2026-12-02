@@ -35,14 +35,19 @@ export const getMyEmployeeAssets = async (req, res) => {
 // GET ALL EMPLOYEES
 export const getEmployees = async (req, res) => {
     try {
+        const managerId = req.user?.roles?.includes("MANAGER")
+            ? req.user.userId
+            : null;
         const result = await pool.query(
             `SELECT
                 u.id,
                 u.name,
                 u.email,
                 u.phone,
+                u.is_active AS "isActive",
                 d.name AS department,
                 u.designation,
+                manager.name AS "managerName",
                 u.created_at,
                 u.updated_at,
                 COUNT(a.id)::INTEGER AS asset_count
@@ -50,10 +55,13 @@ export const getEmployees = async (req, res) => {
              JOIN user_roles ur ON ur.user_id = u.id
              JOIN roles r ON r.id = ur.role_id
              LEFT JOIN departments d ON d.id = u.department_id
+             LEFT JOIN users manager ON manager.id = u.manager_id
              LEFT JOIN assets a ON a.employee_id = u.id
              WHERE r.name = 'EMPLOYEE'
-             GROUP BY u.id, d.name
-             ORDER BY u.created_at DESC`
+               AND ($1::INTEGER IS NULL OR u.manager_id = $1)
+             GROUP BY u.id, d.name, manager.name
+             ORDER BY u.created_at DESC`,
+            [managerId]
         );
 
         return res.status(200).json({

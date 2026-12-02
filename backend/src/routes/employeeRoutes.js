@@ -1,9 +1,6 @@
 import express from "express";
 
 import {
-    registerEmployee,
-    loginEmployee,
-    logoutEmployee,
     getMyEmployeeAssets,
     getEmployees,
     getEmployeeById,
@@ -14,10 +11,6 @@ import {
 import {authMiddleware} from "../middlewares/authMiddleware.js";
 
 const router = express.Router();
-
-router.post("/login", loginEmployee);
-router.post("/logout", authMiddleware, logoutEmployee);
-router.post("/", authMiddleware, registerEmployee);
 
 router.get("/", authMiddleware, getEmployees);
 
