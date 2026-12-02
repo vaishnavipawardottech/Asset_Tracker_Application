@@ -563,6 +563,7 @@ kubectl logs <pod-name> -n asset-tracker-ns
 
 Verify that the referenced Docker Hub image tags exist and that the ConfigMap and Secret were applied.
 
-## License
 
-This project is licensed under the ISC license as declared in the package manifests.
+<p align="center">
+        <b>Learn. Apply. Build.</b>
+</p>
