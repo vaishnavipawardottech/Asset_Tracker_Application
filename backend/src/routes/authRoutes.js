@@ -12,11 +12,11 @@ import { authMiddleware } from "../middlewares/authMiddleware.js";
 
 const router = express.Router();
 
-router.post("/auth/login", login);
-router.post("/auth/refresh", refresh);
-router.post("/auth/logout", authMiddleware, logout);
-router.get("/auth/me", authMiddleware, getMe);
-router.patch("/auth/change-password", authMiddleware, changePassword);
+router.post("/login", login);
+router.post("/refresh", refresh);
+router.post("/logout", authMiddleware, logout);
+router.get("/me", authMiddleware, getMe);
+router.patch("/change-password", authMiddleware, changePassword);
 
 router.post("/users/managers", authMiddleware, createManager);
 router.post("/users", authMiddleware, createUserAccount);
