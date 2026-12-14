@@ -26,8 +26,22 @@ const authorize = (permission) => (req, res, next) => {
   return next();
 };
 
+const authorizeMyRequests = (req, res, next) => {
+  const permissions = req.user?.permissions || [];
+  const canViewRequests = [
+    "request.view_own",
+    "request.view_department",
+    "request.view_all",
+  ].some((permission) => permissions.includes(permission));
+
+  if (!canViewRequests) {
+    return res.status(403).json({ message: "Request viewing permission required" });
+  }
+  return next();
+};
+
 router.post("/", authMiddleware, authorize("request.create"), createRequest);
-router.get("/my", authMiddleware, authorize("request.view_own"), getMyRequests);
+router.get("/my", authMiddleware, authorizeMyRequests, getMyRequests);
 router.get("/pending-approvals", authMiddleware, authorize("request.view_department"), getPendingApprovals);
 router.get("/approved", authMiddleware, authorize("request.view_all"), getApprovedRequests);
 router.get("/", authMiddleware, getRequests);
