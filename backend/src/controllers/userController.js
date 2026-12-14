@@ -243,7 +243,7 @@ export const createManager = async (req, res) => {
         : null,
       departmentId,
       creatorRole: "SUPER_ADMIN",
-      roleNames: ["MANAGER", "EMPLOYEE"],
+      roleNames: ["MANAGER"],
       passwordRole: "MANAGER",
     });
 
@@ -285,7 +285,7 @@ export const createITAdmin = async (req, res) => {
         : null,
       departmentId,
       creatorRole: "SUPER_ADMIN",
-      roleNames: ["IT_ADMIN", "EMPLOYEE"],
+      roleNames: ["IT_ADMIN"],
       passwordRole: "IT_ADMIN",
     });
 
