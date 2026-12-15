@@ -24,6 +24,7 @@ import AddAsset from "./pages/AddAsset";
 import AssignAsset from "./pages/AssignAsset";
 import AssetAssignment from "./pages/AssetAssignment";
 import Requests from "./pages/Requests";
+import AddRequest from "./pages/AddRequest";
 
 import Login from "./pages/Login";
 import Register from "./pages/Register";
@@ -130,6 +131,11 @@ function App() {
                     <Route
                         path="/requests"
                         element={<Requests />}
+                    />
+
+                    <Route
+                        path="/requests/add"
+                        element={<AddRequest />}
                     />
                 </Route>
 
