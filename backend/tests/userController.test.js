@@ -73,9 +73,9 @@ describe("role-specific user creation", () => {
     vi.clearAllMocks();
   });
 
-  it("creates a manager under the super admin with both roles", async () => {
+  it("creates a manager under the super admin with only the manager role", async () => {
     const { client, queries, response } = createHarness({
-      roleNames: ["MANAGER", "EMPLOYEE"],
+      roleNames: ["MANAGER"],
     });
 
     await createManager(
@@ -94,15 +94,16 @@ describe("role-specific user creation", () => {
     const roleAssignments = queries.filter(({ sql }) => sql.includes("INSERT INTO user_roles"));
     expect(userInsert.params[4]).toBe(20);
     expect(userInsert.params[6]).toBe(7);
-    expect(roleAssignments.map(({ params }) => params[1])).toEqual([1, 2]);
+    expect(roleAssignments.map(({ params }) => params[1])).toEqual([1]);
     expect(queries.some(({ sql }) => sql === "COMMIT")).toBe(true);
     expect(response.status).toHaveBeenCalledWith(201);
+    expect(response.body.user.roles).toEqual(["MANAGER"]);
     expect(client.release).toHaveBeenCalledOnce();
   });
 
-  it("creates an IT admin with both IT_ADMIN and EMPLOYEE roles", async () => {
+  it("creates an IT admin with only the IT_ADMIN role", async () => {
     const { queries, response } = createHarness({
-      roleNames: ["IT_ADMIN", "EMPLOYEE"],
+      roleNames: ["IT_ADMIN"],
     });
 
     await createITAdmin(
@@ -118,8 +119,9 @@ describe("role-specific user creation", () => {
     );
 
     const roleAssignments = queries.filter(({ sql }) => sql.includes("INSERT INTO user_roles"));
-    expect(roleAssignments.map(({ params }) => params[1])).toEqual([1, 2]);
+    expect(roleAssignments.map(({ params }) => params[1])).toEqual([1]);
     expect(response.status).toHaveBeenCalledWith(201);
+    expect(response.body.user.roles).toEqual(["IT_ADMIN"]);
   });
 
   it("assigns an employee to the creating manager and their department", async () => {
@@ -159,7 +161,7 @@ describe("role-specific user creation", () => {
 
   it("rolls back if assigning a role fails", async () => {
     const { queries, response } = createHarness({
-      roleNames: ["MANAGER", "EMPLOYEE"],
+      roleNames: ["MANAGER"],
       failRoleAssignment: true,
     });
 
