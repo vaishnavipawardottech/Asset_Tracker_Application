@@ -10,13 +10,9 @@ import {
     ChevronRight,
     LogOut,
     Package,
-    Shield,
     Building2,
     KeyRound,
-    ClipboardCheck,
     Inbox,
-    Wrench,
-    FilePlus,
 } from "lucide-react";
 import { getCurrentUser } from "../services/authService";
 
@@ -57,8 +53,7 @@ const Sidebar = () => {
             { label: "Dashboard", to: "/dashboard", icon: LayoutDashboard },
             { label: "My Employees", to: "/employees", icon: Users },
             { label: "Add Employee", to: "/employees/add", icon: Plus },
-            { label: "Pending Approvals", icon: ClipboardCheck },
-            { label: "Department Requests", icon: Inbox },
+            { label: "Requests", to: "/requests", icon: Inbox },
             { label: "My Assets", to: "/assets", icon: Laptop },
         ];
     } else if (roles.includes("IT_ADMIN")) {
@@ -66,17 +61,14 @@ const Sidebar = () => {
         menuItems = [
             { label: "Dashboard", to: "/dashboard", icon: LayoutDashboard },
             { label: "Asset Management", to: "/assets", icon: Laptop },
-            { label: "Approved Requests", icon: ClipboardCheck },
-            { label: "Assigned to Me", icon: Inbox },
-            { label: "Maintenance Requests", icon: Wrench },
+            { label: "Requests", to: "/requests", icon: Inbox },
         ];
     } else if (roles.includes("EMPLOYEE")) {
         roleTitle = "Employee";
         menuItems = [
             { label: "Dashboard", to: "/dashboard", icon: LayoutDashboard },
             { label: "My Assets", to: "/assets", icon: Laptop },
-            { label: "Create Request", icon: FilePlus },
-            { label: "My Requests", icon: Inbox },
+            { label: "Requests", to: "/requests", icon: Inbox },
         ];
     }
 
@@ -105,11 +97,6 @@ const Sidebar = () => {
                 <h1 className="text-lg font-bold">
                     Asset Tracker
                 </h1>
-            </div>
-
-            <div className="flex h-14 items-center gap-3 border-b border-slate-800 px-6 text-base font-semibold text-slate-100">
-                <Shield className="text-slate-300" size={20} />
-                {roleTitle}
             </div>
 
             <nav className="flex-1 space-y-2 overflow-y-auto p-4">
@@ -199,7 +186,7 @@ const Sidebar = () => {
                         </p>
 
                         <p className="text-xs text-slate-400">
-                            Logged in
+                            {roleTitle}
                         </p>
                     </div>
                 </div>
