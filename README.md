@@ -1,8 +1,8 @@
 # Asset Tracker
 
-Asset Tracker is a full-stack application for managing organizational assets and employees. It provides authenticated access to an asset inventory, employee records, assignment details, asset status, and purchase information.
+Asset Tracker is an organizational asset management platform designed to simplify how companies manage, allocate, and monitor their physical assets throughout their lifecycle. It provides a centralized system for maintaining asset records, tracking ownership, monitoring availability, and managing employee asset requirements.
 
-The project is designed as a production-style deployment exercise using React, Node.js, PostgreSQL, Docker, GitHub Actions, Docker Hub, and Kubernetes.
+The platform brings employees, managers, and IT administrators together through role-based access and structured workflows. Employees can submit asset or maintenance requests, managers can review and approve requests, and IT administrators can manage inventory, employee records, and asset allocation. This creates a more organized and transparent approach to asset management, reducing manual coordination and improving visibility into organizational resources.
 
 ## Screenshots
 
