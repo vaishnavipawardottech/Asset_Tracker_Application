@@ -5,7 +5,6 @@ import {
     LayoutDashboard,
     Users,
     Laptop,
-    Plus,
     ChevronDown,
     ChevronRight,
     LogOut,
@@ -51,10 +50,9 @@ const Sidebar = () => {
         roleTitle = "Manager";
         menuItems = [
             { label: "Dashboard", to: "/dashboard", icon: LayoutDashboard },
-            { label: "My Employees", to: "/employees", icon: Users },
-            { label: "Add Employee", to: "/employees/add", icon: Plus },
+            { label: "Employees", to: "/employees", icon: Users },
             { label: "Requests", to: "/requests", icon: Inbox },
-            { label: "My Assets", to: "/assets", icon: Laptop },
+            { label: "Assets", to: "/assets", icon: Laptop },
         ];
     } else if (roles.includes("IT_ADMIN")) {
         roleTitle = "IT Admin";
