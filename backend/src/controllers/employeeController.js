@@ -213,6 +213,9 @@ export const getEmployeeWithAssets = async (req, res) => {
             : req.user.roles?.includes("EMPLOYEE")
                 ? req.user.userId
                 : requestedId;
+        const managerId = req.user.roles?.includes("MANAGER")
+            ? req.user.userId
+            : null;
 
         if (!Number.isInteger(Number(id)) || Number(id) <= 0) {
             return res.status(400).json({
@@ -228,8 +231,9 @@ export const getEmployeeWithAssets = async (req, res) => {
              LEFT JOIN departments d ON d.id = u.department_id
              JOIN user_roles ur ON ur.user_id = u.id
              JOIN roles r ON r.id = ur.role_id
-             WHERE u.id = $1 AND r.name = 'EMPLOYEE'`,
-            [id]
+             WHERE u.id = $1 AND r.name = 'EMPLOYEE'
+               AND ($2::INTEGER IS NULL OR u.manager_id = $2)`,
+            [id, managerId]
         );
 
         if (employeeResult.rows.length === 0) {
@@ -246,10 +250,24 @@ export const getEmployeeWithAssets = async (req, res) => {
             [id]
         );
 
+        const requestsResult = await pool.query(
+            `SELECT r.id, r.request_number AS "requestNumber", r.subject,
+                    r.request_type AS "requestType", r.status, r.priority,
+                    r.requested_asset_type AS "requestedAssetType",
+                    r.asset_id AS "assetId", a.name AS "assetName",
+                    r.created_at AS "createdAt"
+             FROM requests r
+             LEFT JOIN assets a ON a.id = r.asset_id
+             WHERE r.requested_by = $1
+             ORDER BY r.created_at DESC`,
+            [id]
+        );
+
         return res.status(200).json({
             employee: employeeResult.rows[0],
             assets: assetsResult.rows,
-            assetCount: assetsResult.rows.length
+            assetCount: assetsResult.rows.length,
+            requests: requestsResult.rows
         });
 
     } catch (error) {
