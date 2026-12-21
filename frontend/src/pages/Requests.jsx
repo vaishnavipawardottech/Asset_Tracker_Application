@@ -1,24 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
 import {
     CalendarDays,
-    Check,
     ClipboardList,
     Plus,
     UserRound,
-    X,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import CustomDropdown from "../components/CustomDropdown";
 import { getCurrentUser } from "../services/authService";
 import {
-    approveRequest,
-    assignRequest,
     getMyRequests,
-    getPendingApprovals,
     getRequests,
-    rejectRequest,
-    updateRequestStatus,
 } from "../services/requestService";
 
 const REQUEST_STATUSES = [
@@ -45,76 +38,34 @@ const Requests = () => {
     const navigate = useNavigate();
     const user = getCurrentUser() || {};
     const roles = Array.isArray(user.roles) ? user.roles : [];
-    const permissions = Array.isArray(user.permissions) ? user.permissions : [];
-    const userId = Number(user.id ?? user.userId);
-    const isEmployee = roles.includes("EMPLOYEE");
     const isManager = roles.includes("MANAGER");
     const isITAdmin = roles.includes("IT_ADMIN");
     const isSuperAdmin = roles.includes("SUPER_ADMIN");
-    const canCreate = permissions.includes("request.create");
-    const canApprove = (isManager || isSuperAdmin) &&
-        permissions.includes("request.approve") &&
-        permissions.includes("request.reject");
-    const canAssign = permissions.includes("request.assign") && userId > 0;
-    const canResolve = permissions.includes("request.resolve");
-    const canViewMyRequests = [
-        "request.view_own",
-        "request.view_department",
-        "request.view_all",
-    ].some((permission) => permissions.includes(permission));
-    const showScopeTabs = !isEmployee &&
-        (isManager || isITAdmin || isSuperAdmin) &&
-        canViewMyRequests;
+    const canCreate = ["EMPLOYEE", "MANAGER", "IT_ADMIN", "SUPER_ADMIN"]
+        .some((role) => roles.includes(role));
+    const showScopeTabs = isManager || isITAdmin || isSuperAdmin;
 
     const [requests, setRequests] = useState([]);
-    const [pendingApprovalIds, setPendingApprovalIds] = useState([]);
     const [requestScope, setRequestScope] = useState("all");
     const [statusFilter, setStatusFilter] = useState("all");
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
-    const [activeAction, setActiveAction] = useState("");
 
     const fetchRequestData = useCallback(async () => {
         const requestsPromise = !showScopeTabs || requestScope === "my"
             ? getMyRequests()
             : getRequests();
-        const approvalsPromise = canApprove
-            ? getPendingApprovals()
-            : Promise.resolve([]);
-        const [requestList, pendingApprovals] = await Promise.all([
-            requestsPromise,
-            approvalsPromise,
-        ]);
-        return {
-            requestList,
-            pendingIds: pendingApprovals.map((request) => Number(request.id)),
-        };
-    }, [canApprove, requestScope, showScopeTabs]);
-
-    const loadRequests = useCallback(async (showSpinner = true) => {
-        if (showSpinner) setLoading(true);
-
-        try {
-            const data = await fetchRequestData();
-            setError("");
-            setRequests(data.requestList);
-            setPendingApprovalIds(data.pendingIds);
-        } catch (requestError) {
-            setError(requestError.message || "Failed to load requests");
-        } finally {
-            if (showSpinner) setLoading(false);
-        }
-    }, [fetchRequestData]);
+        return requestsPromise;
+    }, [requestScope, showScopeTabs]);
 
     useEffect(() => {
         let isCurrent = true;
         const load = async () => {
             try {
-                const data = await fetchRequestData();
+                const requestList = await fetchRequestData();
                 if (!isCurrent) return;
                 setError("");
-                setRequests(data.requestList);
-                setPendingApprovalIds(data.pendingIds);
+                setRequests(requestList);
             } catch (requestError) {
                 if (isCurrent) {
                     setError(requestError.message || "Failed to load requests");
@@ -130,36 +81,11 @@ const Requests = () => {
         };
     }, [fetchRequestData]);
 
-    const handleAction = async (request, action) => {
-        const actionKey = `${request.id}:${action}`;
-        setActiveAction(actionKey);
-        setError("");
-
-        try {
-            if (action === "approve") {
-                await approveRequest(request.id);
-            } else if (action === "reject") {
-                await rejectRequest(request.id);
-            } else if (action === "assign") {
-                await assignRequest(request.id, userId);
-            } else {
-                await updateRequestStatus(request.id, "COMPLETED");
-            }
-            await loadRequests(false);
-        } catch (requestError) {
-            setError(requestError.message || "Failed to update request");
-        } finally {
-            setActiveAction("");
-        }
-    };
-
-    const pendingIds = new Set(pendingApprovalIds);
     const filteredRequests = statusFilter === "all"
         ? requests
         : requests.filter(
             (request) => normalizeStatus(request.status) === statusFilter
         );
-    const hasActions = canApprove || canAssign || canResolve;
 
     if (loading) {
         return (
@@ -183,6 +109,24 @@ const Requests = () => {
                         Create, review, and track asset requests.
                     </p>
                 </div>
+            </div>
+
+            {error && (
+                <div className="rounded-lg border border-red-800 bg-red-950 p-4 text-sm text-red-300">
+                    {error}
+                </div>
+            )}
+
+            <div className="flex items-center justify-between gap-4">
+                <CustomDropdown
+                    value={statusFilter}
+                    onChange={setStatusFilter}
+                    options={[
+                        { value: "all", label: "All statuses" },
+                        ...REQUEST_STATUSES,
+                    ]}
+                    className="w-52"
+                />
                 {canCreate && (
                     <button
                         type="button"
@@ -194,12 +138,6 @@ const Requests = () => {
                     </button>
                 )}
             </div>
-
-            {error && (
-                <div className="rounded-lg border border-red-800 bg-red-950 p-4 text-sm text-red-300">
-                    {error}
-                </div>
-            )}
 
             {showScopeTabs && (
                 <div className="flex items-end gap-3 border-b border-slate-700" role="tablist" aria-label="Request scope">
@@ -232,26 +170,10 @@ const Requests = () => {
                 </div>
             )}
 
-            <div className="flex items-center justify-between gap-4">
-                <CustomDropdown
-                    value={statusFilter}
-                    onChange={setStatusFilter}
-                    options={[
-                        { value: "all", label: "All statuses" },
-                        ...REQUEST_STATUSES,
-                    ]}
-                    className="w-52"
-                />
-                <span className="rounded-full bg-blue-900/70 px-3 py-1 text-xs font-semibold text-blue-300">
-                    {filteredRequests.length}{" "}
-                    {filteredRequests.length === 1 ? "Request" : "Requests"}
-                </span>
-            </div>
-
             <div className="overflow-hidden rounded-xl border border-slate-700 bg-slate-900 shadow-sm">
                 <div className="overflow-x-auto">
                     <table className="w-full min-w-max text-left text-sm">
-                        <thead className="bg-slate-800 text-xs uppercase tracking-wide text-slate-400">
+                        <thead className="bg-slate-800 text-sm tracking-wide text-slate-400">
                             <tr>
                                 <th className="whitespace-nowrap px-5 py-4">Request</th>
                                 <th className="whitespace-nowrap px-5 py-4">Subject</th>
@@ -262,9 +184,6 @@ const Requests = () => {
                                 <th className="whitespace-nowrap px-5 py-4">Priority</th>
                                 <th className="whitespace-nowrap px-5 py-4">Assigned To</th>
                                 <th className="whitespace-nowrap px-5 py-4">Created</th>
-                                {hasActions && (
-                                    <th className="whitespace-nowrap px-5 py-4">Actions</th>
-                                )}
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-700">
@@ -273,19 +192,18 @@ const Requests = () => {
                                 const statusLabel = REQUEST_STATUSES.find(
                                     (item) => item.value === status
                                 )?.label || request.status || "Unknown";
-                                const canComplete = canResolve &&
-                                    status === "IN_PROGRESS" &&
-                                    (Number(request.assignedTo) === userId || isSuperAdmin);
-                                const hasRowAction =
-                                    (canApprove && status === "PENDING_APPROVAL" &&
-                                        pendingIds.has(Number(request.id))) ||
-                                    (canAssign && status === "APPROVED") ||
-                                    canComplete;
 
                                 return (
                                     <tr key={request.id} className="transition hover:bg-slate-800/70">
                                         <td className="whitespace-nowrap px-5 py-4 font-medium text-blue-300">
-                                            {request.requestNumber || "—"}
+                                            <button
+                                                type="button"
+                                                onClick={() => navigate(`/requests/${request.id}`)}
+                                                className="text-left hover:text-blue-200 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                                                aria-label={`View request ${request.requestNumber || request.id}`}
+                                            >
+                                                {request.requestNumber || "—"}
+                                            </button>
                                         </td>
                                         <td className="max-w-xs px-5 py-4 text-slate-100">
                                             <span className="line-clamp-2">
@@ -329,69 +247,12 @@ const Requests = () => {
                                                     : "—"}
                                             </div>
                                         </td>
-                                        {hasActions && (
-                                            <td className="whitespace-nowrap px-5 py-4">
-                                                {hasRowAction ? (
-                                                    <div className="flex items-center gap-2">
-                                                        {canApprove && status === "PENDING_APPROVAL" &&
-                                                            pendingIds.has(Number(request.id)) && (
-                                                                <>
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() => handleAction(request, "approve")}
-                                                                        disabled={Boolean(activeAction)}
-                                                                        className="inline-flex items-center gap-1 rounded-md bg-emerald-900/70 px-2.5 py-1.5 text-xs font-medium text-emerald-300 hover:bg-emerald-900 disabled:opacity-50"
-                                                                    >
-                                                                        <Check size={14} />
-                                                                        Approve
-                                                                    </button>
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() => handleAction(request, "reject")}
-                                                                        disabled={Boolean(activeAction)}
-                                                                        className="inline-flex items-center gap-1 rounded-md bg-red-900/70 px-2.5 py-1.5 text-xs font-medium text-red-300 hover:bg-red-900 disabled:opacity-50"
-                                                                    >
-                                                                        <X size={14} />
-                                                                        Reject
-                                                                    </button>
-                                                                </>
-                                                            )}
-                                                        {canAssign && status === "APPROVED" && (
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => handleAction(request, "assign")}
-                                                                disabled={Boolean(activeAction)}
-                                                                className="rounded-md bg-blue-900/70 px-2.5 py-1.5 text-xs font-medium text-blue-300 hover:bg-blue-900 disabled:opacity-50"
-                                                            >
-                                                                {activeAction === `${request.id}:assign`
-                                                                    ? "Assigning..."
-                                                                    : "Assign to me"}
-                                                            </button>
-                                                        )}
-                                                        {canComplete && (
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => handleAction(request, "complete")}
-                                                                disabled={Boolean(activeAction)}
-                                                                className="rounded-md bg-emerald-900/70 px-2.5 py-1.5 text-xs font-medium text-emerald-300 hover:bg-emerald-900 disabled:opacity-50"
-                                                            >
-                                                                {activeAction === `${request.id}:complete`
-                                                                    ? "Completing..."
-                                                                    : "Mark complete"}
-                                                            </button>
-                                                        )}
-                                                    </div>
-                                                ) : (
-                                                    <span className="text-slate-500">—</span>
-                                                )}
-                                            </td>
-                                        )}
                                     </tr>
                                 );
                             })}
                             {filteredRequests.length === 0 && (
                                 <tr>
-                                    <td colSpan={hasActions ? 10 : 9} className="px-6 py-16 text-center">
+                                    <td colSpan={9} className="px-6 py-16 text-center">
                                         <div className="flex flex-col items-center gap-3">
                                             <ClipboardList size={28} className="text-slate-400" />
                                             <p className="font-medium text-slate-300">
