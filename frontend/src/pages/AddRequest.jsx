@@ -5,13 +5,14 @@ import { useNavigate } from "react-router-dom";
 import CustomDropdown from "../components/CustomDropdown";
 import { getAssets } from "../services/assetService";
 import { getCurrentUser } from "../services/authService";
-import { createRequest } from "../services/requestService";
+import { createRequest, getRequestees } from "../services/requestService";
 
 const EMPTY_FORM = {
     subject: "",
     description: "",
     requestType: "ASSET_REQUEST",
     priority: "MEDIUM",
+    requestedFor: "",
     requestedAssetType: "",
     assetId: "",
 };
@@ -22,12 +23,22 @@ const INPUT_CLASS =
 const AddRequest = () => {
     const navigate = useNavigate();
     const user = getCurrentUser() || {};
-    const canCreate = Array.isArray(user.permissions) &&
-        user.permissions.includes("request.create");
-    const [form, setForm] = useState(EMPTY_FORM);
+    const roles = Array.isArray(user.roles) ? user.roles : [];
+    const isSuperAdmin = roles.includes("SUPER_ADMIN");
+    const isManager = !isSuperAdmin && roles.includes("MANAGER");
+    const canSelectRequestedFor = isSuperAdmin || isManager;
+    const canCreate = ["EMPLOYEE", "MANAGER", "IT_ADMIN", "SUPER_ADMIN"]
+        .some((role) => roles.includes(role));
+    const [form, setForm] = useState({
+        ...EMPTY_FORM,
+        requestedFor: String(user.id || ""),
+    });
     const [assets, setAssets] = useState([]);
     const [assetsLoading, setAssetsLoading] = useState(true);
     const [assetError, setAssetError] = useState("");
+    const [requestees, setRequestees] = useState([]);
+    const [requesteesLoading, setRequesteesLoading] = useState(canSelectRequestedFor);
+    const [requesteesError, setRequesteesError] = useState("");
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
 
@@ -54,6 +65,28 @@ const AddRequest = () => {
         };
     }, []);
 
+    useEffect(() => {
+        if (!canSelectRequestedFor) return undefined;
+        let isCurrent = true;
+
+        getRequestees()
+            .then((users) => {
+                if (isCurrent) setRequestees(users);
+            })
+            .catch((requestError) => {
+                if (isCurrent) {
+                    setRequesteesError(requestError.message || "Failed to load users");
+                }
+            })
+            .finally(() => {
+                if (isCurrent) setRequesteesLoading(false);
+            });
+
+        return () => {
+            isCurrent = false;
+        };
+    }, [canSelectRequestedFor]);
+
     const handleChange = (event) => {
         const { name, value } = event.target;
         setForm((current) => ({ ...current, [name]: value }));
@@ -70,6 +103,9 @@ const AddRequest = () => {
             requestType: form.requestType,
             priority: form.priority,
         };
+        if (canSelectRequestedFor) {
+            payload.requestedFor = Number(form.requestedFor);
+        }
         if (form.requestType === "ASSET_REQUEST") {
             payload.requestedAssetType = form.requestedAssetType.trim();
         } else {
@@ -126,6 +162,35 @@ const AddRequest = () => {
                 {error && (
                     <div className="rounded-lg bg-red-950 p-3 text-sm text-red-300">
                         {error}
+                    </div>
+                )}
+
+                {canSelectRequestedFor && (
+                    <div>
+                        <label className="mb-2 block text-sm font-medium text-slate-300">
+                            Requested for *
+                        </label>
+                        <CustomDropdown
+                            value={form.requestedFor}
+                            onChange={(requestedFor) => setForm((current) => ({
+                                ...current,
+                                requestedFor,
+                            }))}
+                            disabled={requesteesLoading || requestees.length === 0 || Boolean(requesteesError)}
+                            placeholder={requesteesLoading ? "Loading users..." : "Select a user"}
+                            options={requestees.map((requestedUser) => ({
+                                value: String(requestedUser.id),
+                                label: `${requestedUser.name}${Number(requestedUser.id) === Number(user.id) ? " (You)" : ""}${requestedUser.department ? ` · ${requestedUser.department}` : ""}`,
+                            }))}
+                        />
+                        {requesteesError && (
+                            <p className="mt-2 text-sm text-red-300">{requesteesError}</p>
+                        )}
+                        {!requesteesLoading && !requesteesError && requestees.length === 0 && (
+                            <p className="mt-2 text-sm text-slate-400">
+                                No active users are available.
+                            </p>
+                        )}
                     </div>
                 )}
 
@@ -253,7 +318,9 @@ const AddRequest = () => {
                     <button
                         type="submit"
                         disabled={saving || (form.requestType === "MAINTENANCE" &&
-                            (assetsLoading || !form.assetId))}
+                            (assetsLoading || !form.assetId)) ||
+                            (canSelectRequestedFor &&
+                                (requesteesLoading || !form.requestedFor || Boolean(requesteesError)))}
                         className="rounded-lg bg-blue-600 px-6 py-3 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
                     >
                         {saving ? "Submitting..." : "Submit Request"}
