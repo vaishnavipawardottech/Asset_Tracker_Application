@@ -203,6 +203,7 @@ AND p.name IN (
     'employee.view_department',
     'employee.create_department',
     'request.view_department',
+    'request.create',
     'request.approve',
     'request.reject',
     'request.comment'
@@ -223,6 +224,7 @@ AND p.name IN (
     'asset.update',
     'asset.assign',
     'request.view_all',
+    'request.create',
     'request.assign',
     'request.resolve',
     'request.comment'
