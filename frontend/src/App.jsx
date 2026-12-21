@@ -20,11 +20,13 @@ import DepartmentEmployees from "./pages/DepartmentEmployees";
 import DepartmentManagers from "./pages/DepartmentManagers";
 
 import Assets from "./pages/Assets";
+import AssetDetails from "./pages/AssetDetails";
 import AddAsset from "./pages/AddAsset";
 import AssignAsset from "./pages/AssignAsset";
 import AssetAssignment from "./pages/AssetAssignment";
 import Requests from "./pages/Requests";
 import AddRequest from "./pages/AddRequest";
+import RequestDetails from "./pages/RequestDetails";
 
 import Login from "./pages/Login";
 import Register from "./pages/Register";
@@ -114,6 +116,11 @@ function App() {
                     />
 
                     <Route
+                        path="/assets/:id"
+                        element={<AssetDetails />}
+                    />
+
+                    <Route
                         path="/assets/:id/edit"
                         element={<AddAsset />}
                     />
@@ -136,6 +143,11 @@ function App() {
                     <Route
                         path="/requests/add"
                         element={<AddRequest />}
+                    />
+
+                    <Route
+                        path="/requests/:id"
+                        element={<RequestDetails />}
                     />
                 </Route>
 
