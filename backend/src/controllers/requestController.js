@@ -230,10 +230,18 @@ export const createRequest = async (req, res) => {
     const initialStatus = approverId ? "PENDING_APPROVAL" : "APPROVED";
 
     if (type === "MAINTENANCE") {
-      const asset = await client.query("SELECT id FROM assets WHERE id = $1", [maintenanceAssetId]);
+      const asset = await client.query(
+        `SELECT id
+         FROM assets
+         WHERE id = $1 AND employee_id = $2
+         FOR SHARE`,
+        [maintenanceAssetId, targetId]
+      );
       if (asset.rows.length === 0) {
         await client.query("ROLLBACK");
-        return res.status(404).json({ message: "Asset not found" });
+        return res.status(400).json({
+          message: "Maintenance requests can only be created for assets assigned to the requested user",
+        });
       }
     }
 

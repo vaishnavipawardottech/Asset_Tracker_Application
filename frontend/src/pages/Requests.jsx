@@ -194,7 +194,7 @@ const Requests = () => {
                                 )?.label || request.status || "Unknown";
 
                                 return (
-                                    <tr key={request.id} className="transition hover:bg-slate-800/70">
+                                    <tr key={request.id} className="transition-colors hover:bg-slate-800/40">
                                         <td className="whitespace-nowrap px-5 py-4 font-medium text-blue-300">
                                             <button
                                                 type="button"
