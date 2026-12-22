@@ -87,7 +87,7 @@ const Users = () => {
                 <div className="overflow-x-auto">
                     <table className="w-full text-left text-sm">
 
-                        <thead className="bg-slate-800 text-xs uppercase text-slate-400">
+                        <thead className="bg-slate-800 text-sm tracking-wide text-slate-400">
                             <tr>
                                 <th className="px-6 py-4">Name</th>
                                 <th className="px-6 py-4">Email</th>
@@ -101,7 +101,7 @@ const Users = () => {
                         <tbody className="divide-y divide-slate-700">
 
                             {filteredUsers.map(user => (
-                                <tr key={user.id} className="hover:bg-slate-800">
+                                <tr key={user.id} className="transition-colors hover:bg-slate-800/40">
 
                                     <td className="px-6 py-4 font-medium text-slate-100">
                                         <Link

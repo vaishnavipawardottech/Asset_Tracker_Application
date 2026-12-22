@@ -85,12 +85,10 @@ const EmployeeDetails = () => {
 
             <Link
                 to="/employees"
-                className="mb-4 inline-flex items-center gap-3 text-lg font-medium text-blue-500 hover:text-blue-400"
+                className="inline-flex items-center gap-2 text-sm text-slate-400 transition hover:text-white"
             >
-                <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-600 text-slate-300 transition hover:bg-slate-800">
-                    <ArrowLeft size={18} />
-                </span>
-                Employees
+                <ArrowLeft size={18} />
+                Back to Employees
             </Link>
 
             <div className="rounded-xl border border-slate-700 bg-slate-900 p-6 shadow-sm">
@@ -143,7 +141,7 @@ const EmployeeDetails = () => {
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-sm">
 
-                            <thead className="bg-slate-800 text-sm text-slate-400">
+                            <thead className="bg-slate-800 text-sm tracking-wide text-slate-400">
                                 <tr>
                                     <th className="px-6 py-4">Asset</th>
                                     <th className="px-6 py-4">Type</th>
@@ -155,7 +153,7 @@ const EmployeeDetails = () => {
 
                             <tbody className="divide-y divide-slate-700">
                                 {data.assets.map(asset => (
-                                    <tr key={asset.id}>
+                                    <tr key={asset.id} className="transition-colors hover:bg-slate-800/40">
                                         <td className="px-6 py-4 font-medium">
                                             {asset.name || asset.asset_name || "—"}
                                         </td>
@@ -199,7 +197,7 @@ const EmployeeDetails = () => {
                 ) : (
                     <div className="overflow-x-auto">
                         <table className="w-full min-w-max text-left text-sm">
-                            <thead className="bg-slate-800 text-sm text-slate-400">
+                            <thead className="bg-slate-800 text-sm tracking-wide text-slate-400">
                                 <tr>
                                     <th className="px-6 py-4">Request</th>
                                     <th className="px-6 py-4">Subject</th>
@@ -216,7 +214,7 @@ const EmployeeDetails = () => {
                                         .replaceAll(" ", "_");
 
                                     return (
-                                        <tr key={request.id} className="hover:bg-slate-800/70">
+                                        <tr key={request.id} className="transition-colors hover:bg-slate-800/40">
                                             <td className="whitespace-nowrap px-6 py-4 font-medium">
                                                 <Link
                                                     to={`/requests/${request.id}`}

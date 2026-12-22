@@ -39,7 +39,7 @@ const Departments = () => {
             <div className="overflow-hidden rounded-xl border border-slate-700 bg-slate-900 shadow-sm">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left text-sm">
-                        <thead className="bg-slate-800 text-xs uppercase text-slate-400">
+                        <thead className="bg-slate-800 text-sm tracking-wide text-slate-400">
                             <tr>
                                 <th className="px-6 py-4">Department</th>
                                 <th className="px-6 py-4">Description</th>
@@ -49,7 +49,7 @@ const Departments = () => {
                         </thead>
                         <tbody className="divide-y divide-slate-700">
                             {departments.map((department) => (
-                                <tr key={department.id} className="hover:bg-slate-800">
+                                <tr key={department.id} className="transition-colors hover:bg-slate-800/40">
                                     <td className="px-6 py-4 font-medium text-slate-100">
                                         {department.name}
                                     </td>
