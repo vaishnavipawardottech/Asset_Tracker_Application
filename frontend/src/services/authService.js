@@ -80,6 +80,13 @@ export const loginUser = async (emailOrData, password) => {
 };
 
 // Logout user
+export const clearAuthSession = () => {
+  localStorage.removeItem("accessToken");
+  localStorage.removeItem("refreshToken");
+  localStorage.removeItem("user");
+  localStorage.removeItem("accountType");
+};
+
 export const logoutUser = async () => {
   try {
     if (getAccessToken()) {
@@ -88,10 +95,7 @@ export const logoutUser = async () => {
       });
     }
   } finally {
-    localStorage.removeItem("accessToken");
-    localStorage.removeItem("refreshToken");
-    localStorage.removeItem("user");
-    localStorage.removeItem("accountType");
+    clearAuthSession();
   }
 };
 
@@ -119,4 +123,34 @@ export const getCurrentUser = () => {
 // Check authentication
 export const isAuthenticated = () => {
   return !!getAccessToken();
+};
+
+export const getMyProfile = async () => {
+  const data = await apiRequest("/auth/me");
+  if (!data.user) {
+    throw new Error("Unable to retrieve the logged-in user details");
+  }
+
+  localStorage.setItem("user", JSON.stringify(data.user));
+  return data.user;
+};
+
+export const updateMyProfile = async (profile) => {
+  const data = await apiRequest("/auth/profile", {
+    method: "PATCH",
+    body: JSON.stringify(profile),
+  });
+  if (!data.user) {
+    throw new Error("Unable to retrieve the updated profile");
+  }
+
+  localStorage.setItem("user", JSON.stringify(data.user));
+  return data.user;
+};
+
+export const changeMyPassword = async (passwords) => {
+  return apiRequest("/auth/change-password", {
+    method: "PATCH",
+    body: JSON.stringify(passwords),
+  });
 };
