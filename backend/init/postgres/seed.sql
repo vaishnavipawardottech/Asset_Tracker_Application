@@ -93,8 +93,8 @@
 -- Super Admin initial credentials
 
 \set admin_name 'Vaishnavi Pawar'
-\set admin_email 'pawarvaishnavi.3010@gmail.com'
-\set admin_password 'ChangeThisPassword123!'
+\set admin_email process.env.ADMIN_EMAIL
+\set admin_password process.env.ADMIN_PASSWORD
 
 -- 2. Enable password hashing
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
