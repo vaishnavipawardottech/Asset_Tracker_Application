@@ -42,7 +42,7 @@ const Sidebar = () => {
                 ],
             },
             { label: "Departments", to: "/departments", icon: Building2 },
-            { label: "Roles & Permissions", icon: KeyRound },
+            // { label: "Roles & Permissions", icon: KeyRound },
             { label: "Asset Management", to: "/assets", icon: Laptop },
             { label: "Requests", to: "/requests", icon: Inbox },
         ];
@@ -173,7 +173,12 @@ const Sidebar = () => {
 
             <div className="border-t border-slate-800 p-4">
 
-                <div className="mb-4 flex items-center gap-3">
+                <button
+                    type="button"
+                    onClick={() => navigate("/profile")}
+                    aria-label="View profile"
+                    className="mb-4 -mx-2 flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                >
                     <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 font-semibold">
                         {(user.email || "U")[0].toUpperCase()}
                     </div>
@@ -187,11 +192,11 @@ const Sidebar = () => {
                             {roleTitle}
                         </p>
                     </div>
-                </div>
+                </button>
 
                 <button
                     onClick={logout}
-                    className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-red-400 hover:bg-red-500/10"
+                    className="flex w-full items-center gap-3 rounded-lg bg-red-500/10 px-3 py-2.5 text-sm text-red-400 transition-colors hover:bg-red-500/20"
                 >
                     <LogOut size={18} />
                     Logout
