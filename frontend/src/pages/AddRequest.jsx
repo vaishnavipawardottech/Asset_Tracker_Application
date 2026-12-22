@@ -41,6 +41,14 @@ const AddRequest = () => {
     const [requesteesError, setRequesteesError] = useState("");
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
+    const maintenanceTargetId = Number(
+        canSelectRequestedFor ? form.requestedFor : user.id
+    );
+    const maintenanceAssets = maintenanceTargetId
+        ? assets.filter((asset) =>
+            Number(asset.employeeId ?? asset.employee_id) === maintenanceTargetId
+        )
+        : [];
 
     useEffect(() => {
         let isCurrent = true;
@@ -132,8 +140,9 @@ const AddRequest = () => {
                 <button
                     type="button"
                     onClick={() => navigate("/requests")}
-                    className="rounded-lg border border-slate-600 px-5 py-3 text-sm font-medium text-slate-300 hover:bg-slate-800"
+                    className="inline-flex items-center gap-2 text-sm text-slate-400 transition hover:text-white"
                 >
+                    <ArrowLeft size={18} />
                     Back to Requests
                 </button>
             </div>
@@ -175,6 +184,7 @@ const AddRequest = () => {
                             onChange={(requestedFor) => setForm((current) => ({
                                 ...current,
                                 requestedFor,
+                                assetId: "",
                             }))}
                             disabled={requesteesLoading || requestees.length === 0 || Boolean(requesteesError)}
                             placeholder={requesteesLoading ? "Loading users..." : "Select a user"}
@@ -274,19 +284,21 @@ const AddRequest = () => {
                                 ...current,
                                 assetId,
                             }))}
-                            disabled={assetsLoading || assets.length === 0}
-                            placeholder={assetsLoading ? "Loading assets..." : "Select an asset"}
-                            options={assets.map((asset) => ({
+                            disabled={assetsLoading || Boolean(assetError) || maintenanceAssets.length === 0}
+                            placeholder={assetsLoading ? "Loading assigned assets..." : "Select an asset"}
+                            options={maintenanceAssets.map((asset) => ({
                                 value: String(asset.id),
-                                label: `${asset.name} (${asset.serialNumber || "No serial number"})`,
+                                label: `${asset.name} (${asset.serialNumber || asset.serial_number || "No serial number"})`,
                             }))}
                         />
                         {assetError && (
                             <p className="mt-2 text-sm text-red-300">{assetError}</p>
                         )}
-                        {!assetsLoading && !assetError && assets.length === 0 && (
+                        {!assetsLoading && !assetError && maintenanceAssets.length === 0 && (
                             <p className="mt-2 text-sm text-slate-400">
-                                No assets are available for a maintenance request.
+                                {canSelectRequestedFor
+                                    ? "No assets are assigned to the selected user."
+                                    : "No assets are assigned to you."}
                             </p>
                         )}
                     </div>
@@ -318,7 +330,8 @@ const AddRequest = () => {
                     <button
                         type="submit"
                         disabled={saving || (form.requestType === "MAINTENANCE" &&
-                            (assetsLoading || !form.assetId)) ||
+                            (assetsLoading || Boolean(assetError) ||
+                                !maintenanceAssets.some((asset) => Number(asset.id) === Number(form.assetId)))) ||
                             (canSelectRequestedFor &&
                                 (requesteesLoading || !form.requestedFor || Boolean(requesteesError)))}
                         className="rounded-lg bg-blue-600 px-6 py-3 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
