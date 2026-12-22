@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import RequiredMark from "./RequiredMark";
 
 const emptyForm = {
     name: "",
@@ -92,7 +93,9 @@ function AssetForm({ onAdd, onUpdate, editingAsset, onCancelEdit }) {
                 className="grid gap-5"
             >
                 <div className="grid gap-2">
-                    <label className="text-sm font-medium text-slate-300">Asset Name</label>
+                    <label className="text-sm font-medium text-slate-300">
+                        Asset Name <RequiredMark />
+                    </label>
 
                     <input
                         type="text"
@@ -106,7 +109,9 @@ function AssetForm({ onAdd, onUpdate, editingAsset, onCancelEdit }) {
                 </div>
 
                 <div className="grid gap-2">
-                    <label className="text-sm font-medium text-slate-300">Type</label>
+                    <label className="text-sm font-medium text-slate-300">
+                        Type <RequiredMark />
+                    </label>
 
                     <input
                         type="text"
@@ -120,7 +125,9 @@ function AssetForm({ onAdd, onUpdate, editingAsset, onCancelEdit }) {
                 </div>
 
                 <div className="grid gap-2">
-                    <label className="text-sm font-medium text-slate-300">Serial Number</label>
+                    <label className="text-sm font-medium text-slate-300">
+                        Serial Number <RequiredMark />
+                    </label>
 
                     <input
                         type="text"

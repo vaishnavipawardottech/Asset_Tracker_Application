@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getDepartments } from "../services/departmentService";
+import RequiredMark from "./RequiredMark";
 
 const RoleUserForm = ({ title, role, createUser }) => {
     const navigate = useNavigate();
@@ -69,7 +70,7 @@ const RoleUserForm = ({ title, role, createUser }) => {
                 </h1>
             </div>
 
-            <form onSubmit={handleSubmit} className="max-w-3xl space-y-5">
+            <form onSubmit={handleSubmit} className="max-w-3xl space-y-5 rounded-xl border border-slate-700 bg-slate-900 p-6">
                 {error && (
                     <div className="rounded-lg bg-red-950 p-3 text-sm text-red-300">
                         {error}
@@ -84,7 +85,7 @@ const RoleUserForm = ({ title, role, createUser }) => {
 
                 <div>
                     <label htmlFor="name" className="mb-2 block text-sm font-medium">
-                        Name *
+                        Name <RequiredMark />
                     </label>
                     <input
                         id="name"
@@ -99,7 +100,7 @@ const RoleUserForm = ({ title, role, createUser }) => {
 
                 <div>
                     <label htmlFor="email" className="mb-2 block text-sm font-medium">
-                        Email *
+                        Email <RequiredMark />
                     </label>
                     <input
                         id="email"
@@ -131,7 +132,7 @@ const RoleUserForm = ({ title, role, createUser }) => {
                 {needsDepartment && (
                     <div>
                         <label htmlFor="departmentId" className="mb-2 block text-sm font-medium">
-                            Department *
+                            Department <RequiredMark />
                         </label>
                         <select
                             id="departmentId"
@@ -167,7 +168,7 @@ const RoleUserForm = ({ title, role, createUser }) => {
                     />
                 </div>
 
-                <div className="flex justify-end gap-3 pt-4">
+                <div className="flex justify-start gap-3 pt-4">
                     <button
                         type="button"
                         onClick={() => navigate("/employees")}

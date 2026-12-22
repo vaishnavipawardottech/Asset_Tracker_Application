@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 
 import CustomDropdown from "../components/CustomDropdown";
+import RequiredMark from "../components/RequiredMark";
 import {
     createAsset,
     getAssetById,
@@ -126,10 +127,13 @@ const AddAsset = () => {
                 </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-5 rounded-xl border border-slate-700 bg-slate-900 p-6">
+            <form
+                onSubmit={handleSubmit}
+                className="space-y-5 rounded-xl border border-slate-700 bg-slate-900 p-6"
+            >
                 <div>
                     <label htmlFor="asset-name" className="mb-2 block text-sm font-medium text-slate-300">
-                        Asset Name *
+                        Asset Name <RequiredMark />
                     </label>
                     <input
                         id="asset-name"
@@ -145,7 +149,7 @@ const AddAsset = () => {
 
                 <div>
                     <label className="mb-2 block text-sm font-medium text-slate-300">
-                        Asset Type *
+                        Asset Type <RequiredMark />
                     </label>
                     <CustomDropdown
                         value={form.type}
@@ -166,7 +170,7 @@ const AddAsset = () => {
 
                 <div>
                     <label htmlFor="asset-serial" className="mb-2 block text-sm font-medium text-slate-300">
-                        Serial Number *
+                        Serial Number <RequiredMark />
                     </label>
                     <input
                         id="asset-serial"
@@ -194,7 +198,7 @@ const AddAsset = () => {
                     />
                 </div>
 
-                <div className="flex justify-end gap-3 border-t border-slate-700 pt-5">
+                <div className="flex justify-start gap-3 pt-4">
                     <button
                         type="button"
                         onClick={() => navigate("/assets")}
@@ -207,7 +211,7 @@ const AddAsset = () => {
                         disabled={saving}
                         className="rounded-lg bg-blue-600 px-6 py-3 font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                        {saving ? "Saving..." : isEditing ? "Save Changes" : "Create Asset"}
+                        {saving ? "Saving..." : isEditing ? "Save Changes" : "Add Asset"}
                     </button>
                 </div>
             </form>
