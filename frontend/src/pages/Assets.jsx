@@ -7,7 +7,7 @@ import {
     UserRound,
 } from "lucide-react";
 
-import { getAssets } from "../services/assetService";
+import { getAssets, getMyAssets } from "../services/assetService";
 import { getCurrentUser } from "../services/authService";
 import CustomDropdown from "../components/CustomDropdown";
 import StatusBadge from "../components/StatusBadge";
@@ -16,27 +16,43 @@ const Assets = () => {
     const navigate = useNavigate();
     const user = getCurrentUser() || {};
     const permissions = Array.isArray(user.permissions) ? user.permissions : [];
+    const roles = Array.isArray(user.roles) ? user.roles : [];
     const canCreate = permissions.includes("asset.create");
+    const showScopeTabs = roles.includes("MANAGER") || roles.includes("IT_ADMIN");
 
     const [assets, setAssets] = useState([]);
+    const [assetScope, setAssetScope] = useState("all");
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [statusFilter, setStatusFilter] = useState("all");
 
     useEffect(() => {
+        let isCurrent = true;
+
         const loadAssets = async () => {
             try {
-                const assetList = await getAssets();
-                setAssets(Array.isArray(assetList) ? assetList : []);
+                setLoading(true);
+                setError("");
+                const assetList = showScopeTabs && assetScope === "my"
+                    ? await getMyAssets()
+                    : await getAssets();
+                if (isCurrent) {
+                    setAssets(Array.isArray(assetList) ? assetList : []);
+                }
             } catch (requestError) {
-                setError(requestError.message || "Failed to load assets");
+                if (isCurrent) {
+                    setError(requestError.message || "Failed to load assets");
+                }
             } finally {
-                setLoading(false);
+                if (isCurrent) setLoading(false);
             }
         };
 
         loadAssets();
-    }, []);
+        return () => {
+            isCurrent = false;
+        };
+    }, [assetScope, showScopeTabs]);
 
     const statusOptions = [
         ...new Set(assets.map((asset) => asset.status).filter(Boolean)),
@@ -102,6 +118,38 @@ const Assets = () => {
                 )}
             </div>
 
+            {showScopeTabs && (
+                <div className="flex items-end gap-3 border-b border-slate-700" role="tablist" aria-label="Asset scope">
+                    {[
+                        { value: "all", label: "All assets" },
+                        { value: "my", label: "My assets" },
+                    ].map((tab) => (
+                        <button
+                            key={tab.value}
+                            type="button"
+                            role="tab"
+                            aria-selected={assetScope === tab.value}
+                            onClick={() => {
+                                setError("");
+                                setLoading(true);
+                                setStatusFilter("all");
+                                setAssetScope(tab.value);
+                            }}
+                            className={`relative rounded-t-lg px-4 py-2.5 text-base font-semibold transition ${
+                                assetScope === tab.value
+                                    ? "bg-blue-950/80 text-blue-200"
+                                    : "text-slate-400 hover:bg-slate-800/60 hover:text-slate-200"
+                            }`}
+                        >
+                            {tab.label}
+                            {assetScope === tab.value && (
+                                <span className="absolute inset-x-0 bottom-[-1px] h-0.5 bg-blue-500" />
+                            )}
+                        </button>
+                    ))}
+                </div>
+            )}
+
             <div className="overflow-hidden rounded-xl border border-slate-700 bg-slate-900 shadow-sm">
                 <div className="overflow-x-auto">
                     <table className="w-full min-w-max text-left text-sm">
@@ -123,7 +171,7 @@ const Assets = () => {
                                 const assignedEmployee = asset.employeeName || asset.employee_name;
 
                                 return (
-                                    <tr key={asset.id} className="transition hover:bg-slate-800/70">
+                                    <tr key={asset.id} className="transition-colors hover:bg-slate-800/40">
                                         <td className="whitespace-nowrap px-5 py-4">
                                             <div className="flex items-center gap-3">
                                                 <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-800 text-slate-400">

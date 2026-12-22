@@ -11,6 +11,7 @@ import {
   assignAsset,
   createAsset,
   getAssetAssignmentInfo,
+  getMyAssets,
   markAssetLost,
   retireAsset,
   updateAsset,
@@ -96,6 +97,7 @@ describe("asset management", () => {
         managerName: "Manager",
       }],
     });
+
     const response = createResponse();
 
     await getAssetAssignmentInfo({
@@ -114,6 +116,26 @@ describe("asset management", () => {
       department: "Engineering",
       manager: "Manager",
     });
+  });
+
+  it("returns the assigned employee name with personal assets", async () => {
+    pool.query.mockResolvedValue({
+      rows: [{
+        id: 8,
+        employeeId: 12,
+        employeeName: "Rakesh Sharma",
+      }],
+    });
+    const response = createResponse();
+
+    await getMyAssets({ user: { userId: 12 } }, response);
+
+    expect(pool.query).toHaveBeenCalledWith(
+      expect.stringContaining('u.name AS "employeeName"'),
+      [12]
+    );
+    expect(response.status).toHaveBeenCalledWith(200);
+    expect(response.body.assets[0].employeeName).toBe("Rakesh Sharma");
   });
 
   it("requires the assigned account to have the EMPLOYEE role", async () => {

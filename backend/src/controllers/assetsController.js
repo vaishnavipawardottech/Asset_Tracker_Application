@@ -193,9 +193,10 @@ export const getMyAssets = async (req, res) => {
     const result = await pool.query(
       `SELECT a.id, a.name, a.type, a.serial_number AS "serialNumber",
               a.status, a.purchase_date AS "purchaseDate",
-              a.employee_id AS "employeeId",
+              a.employee_id AS "employeeId", u.name AS "employeeName",
               a.created_at AS "createdAt", a.updated_at AS "updatedAt"
        FROM assets a
+       LEFT JOIN users u ON u.id = a.employee_id
        WHERE a.employee_id = $1
        ORDER BY a.id DESC`,
       [req.user.userId]

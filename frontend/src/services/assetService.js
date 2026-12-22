@@ -12,6 +12,11 @@ export const getAssets = async () => {
         : data.assets || [];
 };
 
+export const getMyAssets = async () => {
+    const data = await apiRequest("/assets/my");
+    return Array.isArray(data) ? data : data.assets || [];
+};
+
 export const createAsset = async (asset) => {
     return await apiRequest("/assets", {
         method: "POST",
