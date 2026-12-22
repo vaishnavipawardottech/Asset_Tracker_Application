@@ -8,6 +8,7 @@ import {
   Package,
 } from "lucide-react";
 import { registerUser } from "../services/authService";
+import RequiredMark from "../components/RequiredMark";
 
 function Register() {
   const navigate = useNavigate();
@@ -136,7 +137,7 @@ function Register() {
                   htmlFor="email"
                   className="block text-sm font-medium text-slate-300 mb-2"
                 >
-                  Email
+                  Email <RequiredMark />
                 </label>
 
                 <div className="relative">
@@ -164,7 +165,7 @@ function Register() {
                   htmlFor="password"
                   className="block text-sm font-medium text-slate-300 mb-2"
                 >
-                  Password
+                  Password <RequiredMark />
                 </label>
 
                 <div className="relative">
@@ -192,7 +193,7 @@ function Register() {
                   htmlFor="confirmPassword"
                   className="block text-sm font-medium text-slate-300 mb-2"
                 >
-                  Confirm Password
+                  Confirm Password <RequiredMark />
                 </label>
 
                 <div className="relative">

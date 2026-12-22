@@ -47,9 +47,12 @@ const getUserWithAccess = async (userId) => {
        u.email,
        u.phone,
        u.department_id AS "departmentId",
+       d.name AS "departmentName",
        u.designation,
        u.manager_id AS "managerId",
-       u.is_active AS "isActive",
+       manager.name AS "managerName",
+       u.is_active AS "is_active",
+       u.created_at AS "createdAt",
        COALESCE(
          json_agg(DISTINCT r.name) FILTER (WHERE r.name IS NOT NULL),
          '[]'
@@ -59,12 +62,14 @@ const getUserWithAccess = async (userId) => {
          '[]'
        ) AS permissions
      FROM users u
+     LEFT JOIN departments d ON d.id = u.department_id
+     LEFT JOIN users manager ON manager.id = u.manager_id
      LEFT JOIN user_roles ur ON ur.user_id = u.id
      LEFT JOIN roles r ON r.id = ur.role_id
      LEFT JOIN role_permissions rp ON rp.role_id = r.id
      LEFT JOIN permissions p ON p.id = rp.permission_id
      WHERE u.id = $1
-     GROUP BY u.id`,
+     GROUP BY u.id, d.name, manager.name`,
     [userId]
   );
 
@@ -77,8 +82,12 @@ const publicUser = (user) => ({
   email: user.email,
   phone: user.phone,
   departmentId: user.departmentId,
+  departmentName: user.departmentName,
   designation: user.designation,
   managerId: user.managerId,
+  managerName: user.managerName,
+  is_active: user.is_active,
+  createdAt: user.createdAt,
   roles: user.roles,
   permissions: user.permissions,
 });
@@ -98,15 +107,6 @@ const createTokens = (user) => {
       expiresIn: REFRESH_TOKEN_TTL,
     }),
   };
-};
-
-const requireUserManagement = (req, res) => {
-  if (!req.user?.permissions?.includes("user.manage")) {
-    res.status(403).json({ message: "User management permission required" });
-    return false;
-  }
-
-  return true;
 };
 
 const validateCredentials = (email, password) => {
@@ -236,7 +236,7 @@ export const logout = async (req, res) => {
 export const getMe = async (req, res) => {
   try {
     const user = await getUserWithAccess(req.user.userId);
-    if (!user || !user.isActive) {
+    if (!user || !user.is_active) {
       return res.status(401).json({ message: "Account is unavailable" });
     }
 
@@ -247,12 +247,65 @@ export const getMe = async (req, res) => {
   }
 };
 
+export const updateProfile = async (req, res) => {
+  const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
+  const email = typeof req.body?.email === "string"
+    ? req.body.email.trim().toLowerCase()
+    : "";
+  const phone = req.body?.phone === null
+    ? null
+    : typeof req.body?.phone === "string"
+      ? req.body.phone.trim() || null
+      : undefined;
+
+  if (!name || !email || phone === undefined) {
+    return res.status(400).json({ message: "Name, email, and phone are required" });
+  }
+  if (name.length > 150 || email.length > 255 || (phone && phone.length > 20)) {
+    return res.status(400).json({ message: "One or more profile fields are too long" });
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ message: "A valid email address is required" });
+  }
+
+  try {
+    const result = await pool.query(
+      `UPDATE users
+       SET name = $1, email = $2, phone = $3, updated_at = CURRENT_TIMESTAMP
+       WHERE id = $4 AND is_active = TRUE
+       RETURNING id`,
+      [name, email, phone, req.user.userId]
+    );
+    if (result.rows.length === 0) {
+      return res.status(401).json({ message: "Account is unavailable" });
+    }
+
+    const user = await getUserWithAccess(req.user.userId);
+    return res.status(200).json({
+      message: "Profile updated successfully",
+      user: publicUser(user),
+    });
+  } catch (error) {
+    if (error.code === "23505") {
+      return res.status(409).json({ message: "A user with this email already exists" });
+    }
+
+    console.error("Update profile error:", error);
+    return res.status(500).json({ message: "Internal server error" });
+  }
+};
+
 export const changePassword = async (req, res) => {
   try {
     const { currentPassword, newPassword } = req.body;
     if (typeof currentPassword !== "string" || typeof newPassword !== "string") {
       return res.status(400).json({
         message: "Current password and new password are required",
+      });
+    }
+    if (newPassword.length < 8 || Buffer.byteLength(newPassword, "utf8") > 72) {
+      return res.status(400).json({
+        message: "New password must be at least 8 characters and no more than 72 bytes",
       });
     }
 
@@ -283,88 +336,3 @@ export const changePassword = async (req, res) => {
     return res.status(500).json({ message: "Internal server error" });
   }
 };
-
-const createUser = async (req, res, roleName) => {
-  if (!requireUserManagement(req, res)) {
-    return;
-  }
-
-  const {
-    name,
-    email,
-    password,
-    phone = null,
-    departmentId = null,
-    designation = null,
-    managerId = null,
-  } = req.body;
-  const validationError = validateCredentials(email, password);
-
-  if (validationError || typeof name !== "string" || !name.trim()) {
-    return res.status(400).json({
-      message: validationError || "Name, email, and password are required",
-    });
-  }
-
-  let client;
-  let transactionStarted = false;
-  try {
-    client = await pool.connect();
-    await client.query("BEGIN");
-    transactionStarted = true;
-    const passwordHash = await bcrypt.hash(password, 12);
-    const userResult = await client.query(
-      `INSERT INTO users
-       (name, email, password_hash, phone, department_id, designation, manager_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
-       RETURNING id`,
-      [
-        name.trim(),
-        email.trim().toLowerCase(),
-        passwordHash,
-        phone,
-        departmentId,
-        designation,
-        managerId,
-      ]
-    );
-
-    const roleResult = await client.query(
-      "SELECT id FROM roles WHERE name = $1",
-      [roleName]
-    );
-    if (roleResult.rows.length === 0) {
-      throw new Error(`Required role ${roleName} does not exist`);
-    }
-
-    await client.query(
-      "INSERT INTO user_roles (user_id, role_id) VALUES ($1, $2)",
-      [userResult.rows[0].id, roleResult.rows[0].id]
-    );
-    await client.query("COMMIT");
-
-    const user = await getUserWithAccess(userResult.rows[0].id);
-    return res.status(201).json({
-      message: `${roleName} created successfully`,
-      user: publicUser(user),
-    });
-  } catch (error) {
-    if (client && transactionStarted) {
-      await client.query("ROLLBACK");
-    }
-
-    if (error.code === "23505") {
-      return res.status(409).json({ message: "A user with this email already exists" });
-    }
-
-    console.error("Create user error:", error);
-    return res.status(500).json({ message: "Internal server error" });
-  } finally {
-    if (client) {
-      client.release();
-    }
-  }
-};
-
-export const createManager = (req, res) => createUser(req, res, "MANAGER");
-export const createUserAccount = (req, res) => createUser(req, res, "EMPLOYEE");

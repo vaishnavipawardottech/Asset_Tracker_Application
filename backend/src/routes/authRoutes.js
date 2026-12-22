@@ -1,24 +1,21 @@
 import express from "express";
 import {
   changePassword,
-  createManager,
-  createUserAccount,
   getMe,
   login,
   logout,
   refresh,
+  updateProfile,
 } from "../controllers/authController.js";
 import { authMiddleware } from "../middlewares/authMiddleware.js";
 
 const router = express.Router();
 
-router.post("/login", login);
-router.post("/refresh", refresh);
-router.post("/logout", authMiddleware, logout);
-router.get("/me", authMiddleware, getMe);
-router.patch("/change-password", authMiddleware, changePassword);
-
-router.post("/users/managers", authMiddleware, createManager);
-router.post("/users", authMiddleware, createUserAccount);
+router.post("/auth/login", login);
+router.post("/auth/refresh", refresh);
+router.post("/auth/logout", authMiddleware, logout);
+router.get("/auth/me", authMiddleware, getMe);
+router.patch("/auth/profile", authMiddleware, updateProfile);
+router.patch("/auth/change-password", authMiddleware, changePassword);
 
 export default router;

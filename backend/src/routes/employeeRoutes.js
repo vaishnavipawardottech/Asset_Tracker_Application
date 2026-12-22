@@ -1,7 +1,7 @@
 import express from "express";
 
 import {
-    createEmployee,
+    getMyEmployeeAssets,
     getEmployees,
     getEmployeeById,
     updateEmployee,
@@ -12,10 +12,9 @@ import {authMiddleware} from "../middlewares/authMiddleware.js";
 
 const router = express.Router();
 
-router.post("/", authMiddleware, createEmployee);
-
 router.get("/", authMiddleware, getEmployees);
 
+router.get("/me/assets", authMiddleware, getMyEmployeeAssets);
 router.get("/:id/assets", authMiddleware, getEmployeeWithAssets);
 
 router.get("/:id", authMiddleware, getEmployeeById);
