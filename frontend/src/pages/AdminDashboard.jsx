@@ -12,6 +12,20 @@ import {
 
 import { apiRequest } from "../services/api";
 import StatCard from "../components/StatCard";
+import StatusBadge from "../components/StatusBadge";
+
+const REQUEST_STATUS_STYLES = {
+  PENDING_APPROVAL: "bg-amber-900/70 text-amber-300",
+  APPROVED: "bg-blue-900/70 text-blue-300",
+  REJECTED: "bg-red-900/70 text-red-300",
+  IN_PROGRESS: "bg-violet-900/70 text-violet-300",
+  COMPLETED: "bg-emerald-900/70 text-emerald-300",
+  CANCELLED: "bg-slate-800 text-slate-300",
+};
+
+const formatStatus = (status) =>
+  status?.replaceAll("_", " ").toLowerCase().replace(/^\w/, (letter) => letter.toUpperCase()) ||
+  "Unknown";
 
 const AdminDashboard = () => {
   const [dashboard, setDashboard] = useState(null);
@@ -57,19 +71,18 @@ const AdminDashboard = () => {
   const requests = dashboard?.requests || {};
   const recentUsers = dashboard?.recentUsers || [];
   const recentRequests = dashboard?.recentRequests || [];
+  const assetStatusSummary = dashboard?.assetStatusSummary || [];
+  const requestStatusSummary = dashboard?.requestStatusSummary || [];
 
   return (
     <div className="space-y-8">
       <div>
         <h1 className="text-3xl font-bold tracking-tight text-slate-100">
-          Super Admin Dashboard
+          Dashboard
         </h1>
-        <p className="mt-1 text-sm text-slate-400">
-          Overall application overview.
-        </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
         <StatCard title="Total Employees" value={dashboard?.totalEmployees || 0} icon={Users} color="bg-violet-100 text-violet-600" />
         <StatCard title="Total Managers" value={dashboard?.totalManagers || 0} icon={ShieldCheck} color="bg-blue-100 text-blue-600" />
         <StatCard title="Total IT Admins" value={dashboard?.totalITAdmins || 0} icon={MonitorCog} color="bg-cyan-100 text-cyan-600" />
@@ -83,44 +96,89 @@ const AdminDashboard = () => {
       </div>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <section className="rounded-xl border border-slate-700 bg-slate-900">
-          <div className="border-b border-slate-700 px-6 py-4">
-            <h2 className="font-semibold text-slate-100">Recently Created Users</h2>
-          </div>
-          <div className="divide-y divide-slate-700">
-            {recentUsers.map((user) => (
-              <div key={user.id} className="flex items-center justify-between px-6 py-4">
-                <div>
-                  <p className="text-sm font-medium text-slate-100">{user.name}</p>
-                  <p className="text-xs text-slate-400">{user.email}</p>
-                </div>
-                <span className="text-xs text-slate-400">{user.roles?.join(", ")}</span>
+        <SummaryPanel title="Recently Created Users">
+          {recentUsers.map((user) => (
+            <div key={user.id} className="flex items-center justify-between px-6 py-4">
+              <div>
+                <p className="text-sm font-medium text-slate-100">{user.name}</p>
+                <p className="text-xs text-slate-400">{user.email}</p>
               </div>
-            ))}
-          </div>
-        </section>
+              <span className="text-xs text-slate-400">{user.roles?.join(", ")}</span>
+            </div>
+          ))}
+          {recentUsers.length === 0 && (
+            <p className="px-6 py-10 text-center text-sm text-slate-400">
+              No users found.
+            </p>
+          )}
+        </SummaryPanel>
 
-        <section className="rounded-xl border border-slate-700 bg-slate-900">
-          <div className="border-b border-slate-700 px-6 py-4">
-            <h2 className="font-semibold text-slate-100">Recent Requests</h2>
-          </div>
-          <div className="divide-y divide-slate-700">
-            {recentRequests.map((request) => (
-              <div key={request.id} className="flex items-center justify-between px-6 py-4">
-                <div>
-                  <p className="text-sm font-medium text-slate-100">
-                    {request.requestNumber || request.subject}
-                  </p>
-                  <p className="text-xs text-slate-400">{request.requesterName}</p>
-                </div>
-                <span className="text-xs text-slate-400">{request.status}</span>
+        <SummaryPanel title="Recent Requests">
+          {recentRequests.map((request) => (
+            <div key={request.id} className="flex items-center justify-between gap-4 px-6 py-4">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium text-slate-100">
+                  {request.requestNumber || request.subject}
+                </p>
+                <p className="text-xs text-slate-400">{request.requesterName}</p>
               </div>
-            ))}
-          </div>
-        </section>
+              <RequestStatusBadge status={request.status} />
+            </div>
+          ))}
+          {recentRequests.length === 0 && (
+            <p className="px-6 py-10 text-center text-sm text-slate-400">
+              No requests found.
+            </p>
+          )}
+        </SummaryPanel>
+
+        <SummaryPanel title="Asset Summary">
+          {assetStatusSummary.map((item) => (
+            <div key={item.status} className="flex items-center justify-between px-6 py-4">
+              <StatusBadge status={item.status} />
+              <span className="text-sm font-semibold text-slate-100">{item.count}</span>
+            </div>
+          ))}
+          {assetStatusSummary.length === 0 && (
+            <p className="px-6 py-10 text-center text-sm text-slate-400">
+              No asset statuses found.
+            </p>
+          )}
+        </SummaryPanel>
+
+        <SummaryPanel title="Requests Summary">
+          {requestStatusSummary.map((item) => (
+            <div key={item.status} className="flex items-center justify-between px-6 py-4">
+              <RequestStatusBadge status={item.status} />
+              <span className="text-sm font-semibold text-slate-100">{item.count}</span>
+            </div>
+          ))}
+          {requestStatusSummary.length === 0 && (
+            <p className="px-6 py-10 text-center text-sm text-slate-400">
+              No request statuses found.
+            </p>
+          )}
+        </SummaryPanel>
       </div>
     </div>
   );
 };
 
 export default AdminDashboard;
+
+const SummaryPanel = ({ title, children }) => (
+  <section className="overflow-hidden rounded-xl border border-slate-700 bg-slate-900">
+    <div className="border-b border-slate-700 px-6 py-4">
+      <h2 className="font-semibold text-slate-100">{title}</h2>
+    </div>
+    <div className="divide-y divide-slate-700">{children}</div>
+  </section>
+);
+
+const RequestStatusBadge = ({ status }) => (
+  <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium ${
+    REQUEST_STATUS_STYLES[status] || "bg-slate-800 text-slate-300"
+  }`}>
+    {formatStatus(status)}
+  </span>
+);

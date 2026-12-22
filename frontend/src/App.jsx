@@ -27,6 +27,9 @@ import AssetAssignment from "./pages/AssetAssignment";
 import Requests from "./pages/Requests";
 import AddRequest from "./pages/AddRequest";
 import RequestDetails from "./pages/RequestDetails";
+import Profile from "./pages/Profile";
+import ProfileEdit from "./pages/ProfileEdit";
+import ChangePassword from "./pages/ChangePassword";
 
 import Login from "./pages/Login";
 import Register from "./pages/Register";
@@ -55,6 +58,19 @@ function App() {
                         </ProtectedRoute>
                     }
                 >
+                    <Route
+                        path="/profile"
+                        element={<Profile />}
+                    />
+                    <Route
+                        path="/profile/edit"
+                        element={<ProfileEdit />}
+                    />
+                    <Route
+                        path="/profile/change-password"
+                        element={<ChangePassword />}
+                    />
+
                     <Route
                         path="/dashboard"
                         element={<RoleDashboard />}
