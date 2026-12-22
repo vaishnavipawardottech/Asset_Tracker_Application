@@ -39,9 +39,9 @@ const AddDepartment = () => {
             <button
                 type="button"
                 onClick={() => navigate("/departments")}
-                className="inline-flex items-center gap-2 rounded-lg border border-slate-600 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800"
+                className="inline-flex items-center gap-2 text-sm text-slate-400 transition hover:text-white"
             >
-                <ArrowLeft size={17} />
+                <ArrowLeft size={18} />
                 Back to Departments
             </button>
 

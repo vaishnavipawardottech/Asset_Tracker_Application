@@ -44,9 +44,9 @@ const DepartmentMembersPage = ({ memberType, fetchMembers }) => {
             <button
                 type="button"
                 onClick={() => navigate("/departments")}
-                className="inline-flex items-center gap-2 rounded-lg border border-slate-600 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800"
+                className="inline-flex items-center gap-2 text-sm text-slate-400 transition hover:text-white"
             >
-                <ArrowLeft size={17} />
+                <ArrowLeft size={18} />
                 Back to Departments
             </button>
 
@@ -68,7 +68,7 @@ const DepartmentMembersPage = ({ memberType, fetchMembers }) => {
                 <div className="overflow-hidden rounded-xl border border-slate-700 bg-slate-900 shadow-sm">
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-sm">
-                            <thead className="bg-slate-800 text-xs uppercase text-slate-400">
+                            <thead className="bg-slate-800 text-sm tracking-wide text-slate-400">
                                 <tr>
                                     <th className="px-6 py-4">Name</th>
                                     <th className="px-6 py-4">Email</th>
@@ -80,7 +80,7 @@ const DepartmentMembersPage = ({ memberType, fetchMembers }) => {
                             </thead>
                             <tbody className="divide-y divide-slate-700">
                                 {members.map((member) => (
-                                    <tr key={member.id} className="hover:bg-slate-800">
+                                    <tr key={member.id} className="transition-colors hover:bg-slate-800/40">
                                         <td className="px-6 py-4 font-medium text-slate-100">
                                             {member.name}
                                         </td>
