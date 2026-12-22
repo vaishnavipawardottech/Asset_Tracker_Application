@@ -7,6 +7,7 @@ import {
   Package,
 } from "lucide-react";
 import { loginUser } from "../services/authService";
+import RequiredMark from "../components/RequiredMark";
 
 function Login() {
   const navigate = useNavigate();
@@ -120,7 +121,7 @@ function Login() {
                       htmlFor="email"
                       className="block text-sm font-medium text-slate-300 mb-2"
                     >
-                      Email
+                      Email <RequiredMark />
                     </label>
 
                     <div className="relative">
@@ -147,7 +148,7 @@ function Login() {
                       htmlFor="password"
                       className="block text-sm font-medium text-slate-300 mb-2"
                     >
-                      Password
+                      Password <RequiredMark />
                     </label>
 
                     <div className="relative">

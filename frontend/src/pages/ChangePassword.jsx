@@ -6,8 +6,9 @@ import {
     changeMyPassword,
     clearAuthSession,
 } from "../services/authService";
+import RequiredMark from "../components/RequiredMark";
 
-const inputClass = "mt-1 w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2.5 text-sm text-slate-100 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-900";
+const inputClass = "mt-1 w-full rounded-lg border border-slate-600 bg-slate-950 px-4 py-3 text-base text-slate-100 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-900";
 
 const ChangePassword = () => {
     const navigate = useNavigate();
@@ -44,7 +45,7 @@ const ChangePassword = () => {
     };
 
     return (
-        <div className="max-w-4xl space-y-6">
+        <div className="max-w-3xl space-y-6">
             <header>
                 <h1 className="text-3xl font-bold text-slate-100">Change Password</h1>
             </header>
@@ -109,8 +110,8 @@ const ChangePassword = () => {
 };
 
 const PasswordInput = ({ label, value, onChange, autoComplete, minLength }) => (
-    <label className="block max-w-sm text-sm font-medium text-slate-300">
-        {label} <span className="text-red-400" aria-hidden="true">*</span>
+    <label className="block w-full text-sm font-medium text-slate-300">
+        {label} <RequiredMark />
         <input
             type="password"
             className={inputClass}

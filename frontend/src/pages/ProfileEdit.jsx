@@ -3,8 +3,9 @@ import { useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 
 import { getMyProfile, updateMyProfile } from "../services/authService";
+import RequiredMark from "../components/RequiredMark";
 
-const inputClass = "mt-1 w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2.5 text-sm text-slate-100 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-900";
+const inputClass = "mt-1 w-full rounded-lg border border-slate-600 bg-slate-950 px-4 py-3 text-base text-slate-100 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-900";
 
 const ProfileEdit = () => {
     const navigate = useNavigate();
@@ -81,7 +82,7 @@ const ProfileEdit = () => {
     }
 
     return (
-        <div className="max-w-4xl space-y-6">
+        <div className="max-w-3xl space-y-6">
             <header>
                 <h1 className="text-3xl font-bold text-slate-100">Edit Profile</h1>
                 <p className="mt-1 text-sm text-slate-400">Update your contact information.</p>
@@ -95,7 +96,7 @@ const ProfileEdit = () => {
 
             <form onSubmit={saveProfile} className="space-y-5 rounded-xl border border-slate-700 bg-slate-900 p-6">
                 <label className="block text-sm font-medium text-slate-300">
-                    Full name
+                    Full name <RequiredMark />
                     <input
                         className={inputClass}
                         value={profile.name}
@@ -106,7 +107,7 @@ const ProfileEdit = () => {
                     />
                 </label>
                 <label className="block text-sm font-medium text-slate-300">
-                    Email address
+                    Email address <RequiredMark />
                     <input
                         type="email"
                         className={inputClass}

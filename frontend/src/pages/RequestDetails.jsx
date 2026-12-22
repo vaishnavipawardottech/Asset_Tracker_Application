@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { getCurrentUser } from "../services/authService";
+import RequiredMark from "../components/RequiredMark";
 import {
     approveRequest,
     addRequestComment,
@@ -438,7 +439,7 @@ const RequestDetails = () => {
                             htmlFor="cancel-reason"
                             className="block text-sm font-semibold text-slate-300"
                         >
-                            Cancellation reason *
+                            Cancellation reason <RequiredMark />
                         </label>
                         <textarea
                             id="cancel-reason"
@@ -512,7 +513,7 @@ const RequestDetails = () => {
                                 className="w-full rounded-lg border border-slate-600 bg-slate-950 px-4 py-3 text-sm text-slate-100 outline-none focus:border-blue-500"
                                 placeholder="Add a progress update or comment"
                             />
-                            <div className="flex justify-end">
+                            <div className="flex justify-start">
                                 <button
                                     type="submit"
                                     disabled={!comment.trim() || Boolean(activeAction)}
