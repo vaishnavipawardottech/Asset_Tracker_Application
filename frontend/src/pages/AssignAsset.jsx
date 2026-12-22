@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, UserRoundPlus } from "lucide-react";
 
 import CustomDropdown from "../components/CustomDropdown";
+import RequiredMark from "../components/RequiredMark";
 import StatusBadge from "../components/StatusBadge";
 import { assignAsset, getAssetById } from "../services/assetService";
 import { getEmployees } from "../services/employeeService";
@@ -116,7 +117,7 @@ const AssignAsset = () => {
                 >
                     <div>
                         <label className="mb-2 block text-sm font-medium text-slate-300">
-                            Employee *
+                            Employee <RequiredMark />
                         </label>
                         <CustomDropdown
                             value={employeeId}
@@ -133,7 +134,7 @@ const AssignAsset = () => {
                             </p>
                         )}
                     </div>
-                    <div className="flex justify-end gap-3 border-t border-slate-700 pt-5">
+                    <div className="flex justify-start gap-3 border-t border-slate-700 pt-5">
                         <button
                             type="button"
                             onClick={() => navigate("/assets")}

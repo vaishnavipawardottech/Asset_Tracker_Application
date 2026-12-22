@@ -3,6 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import CustomDropdown from "../components/CustomDropdown";
+import RequiredMark from "../components/RequiredMark";
 import { getAssets } from "../services/assetService";
 import { getCurrentUser } from "../services/authService";
 import { createRequest, getRequestees } from "../services/requestService";
@@ -167,7 +168,7 @@ const AddRequest = () => {
                 </p>
             </div>
 
-            <form onSubmit={handleSubmit} className="max-w-3xl space-y-5">
+            <form onSubmit={handleSubmit} className="max-w-3xl space-y-5 rounded-xl border border-slate-700 bg-slate-900 p-6">
                 {error && (
                     <div className="rounded-lg bg-red-950 p-3 text-sm text-red-300">
                         {error}
@@ -177,7 +178,7 @@ const AddRequest = () => {
                 {canSelectRequestedFor && (
                     <div>
                         <label className="mb-2 block text-sm font-medium text-slate-300">
-                            Requested for *
+                            Requested for <RequiredMark />
                         </label>
                         <CustomDropdown
                             value={form.requestedFor}
@@ -206,7 +207,7 @@ const AddRequest = () => {
 
                 <div>
                     <label htmlFor="request-subject" className="mb-2 block text-sm font-medium text-slate-300">
-                        Subject *
+                        Subject <RequiredMark />
                     </label>
                     <input
                         id="request-subject"
@@ -222,7 +223,7 @@ const AddRequest = () => {
                 <div className="grid gap-5 sm:grid-cols-2">
                     <div>
                         <label className="mb-2 block text-sm font-medium text-slate-300">
-                            Request type *
+                            Request type <RequiredMark />
                         </label>
                         <CustomDropdown
                             value={form.requestType}
@@ -240,7 +241,7 @@ const AddRequest = () => {
                     </div>
                     <div>
                         <label className="mb-2 block text-sm font-medium text-slate-300">
-                            Priority *
+                            Priority <RequiredMark />
                         </label>
                         <CustomDropdown
                             value={form.priority}
@@ -261,7 +262,7 @@ const AddRequest = () => {
                 {form.requestType === "ASSET_REQUEST" ? (
                     <div>
                         <label htmlFor="requested-asset-type" className="mb-2 block text-sm font-medium text-slate-300">
-                            Requested asset *
+                            Requested asset <RequiredMark />
                         </label>
                         <input
                             id="requested-asset-type"
@@ -276,7 +277,7 @@ const AddRequest = () => {
                 ) : (
                     <div>
                         <label className="mb-2 block text-sm font-medium text-slate-300">
-                            Asset to maintain *
+                            Asset to maintain <RequiredMark />
                         </label>
                         <CustomDropdown
                             value={form.assetId}
@@ -319,7 +320,7 @@ const AddRequest = () => {
                     />
                 </div>
 
-                <div className="flex justify-end gap-3 pt-4">
+                <div className="flex justify-start gap-3 pt-4">
                     <button
                         type="button"
                         onClick={() => navigate("/requests")}

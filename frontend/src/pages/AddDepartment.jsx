@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { createDepartment } from "../services/departmentService";
+import RequiredMark from "../components/RequiredMark";
 
 const AddDepartment = () => {
     const navigate = useNavigate();
@@ -61,7 +62,7 @@ const AddDepartment = () => {
 
                 <div>
                     <label htmlFor="departmentName" className="mb-2 block text-sm font-medium">
-                        Department Name *
+                        Department Name <RequiredMark />
                     </label>
                     <input
                         id="departmentName"
@@ -89,7 +90,7 @@ const AddDepartment = () => {
                     />
                 </div>
 
-                <div className="flex justify-end gap-3 pt-4">
+                <div className="flex justify-start gap-3 pt-4">
                     <button
                         type="button"
                         onClick={() => navigate("/departments")}
