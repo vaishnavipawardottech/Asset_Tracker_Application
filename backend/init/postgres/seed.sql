@@ -200,9 +200,12 @@ FROM roles r
 CROSS JOIN permissions p
 WHERE r.name = 'MANAGER'
 AND p.name IN (
+    'asset.view_own',
+    'asset.view_all',
     'employee.view_department',
     'employee.create_department',
     'request.view_department',
+    'request.view_own',
     'request.create',
     'request.approve',
     'request.reject',
@@ -219,10 +222,12 @@ FROM roles r
 CROSS JOIN permissions p
 WHERE r.name = 'IT_ADMIN'
 AND p.name IN (
+    'asset.view_own',
     'asset.view_all',
     'asset.create',
     'asset.update',
     'asset.assign',
+    'request.view_own',
     'request.view_all',
     'request.create',
     'request.assign',

@@ -691,10 +691,10 @@ export const issueRequestAsset = async (req, res) => {
     );
     await client.query(
       `UPDATE requests
-       SET status = 'COMPLETED', updated_at = CURRENT_TIMESTAMP,
+       SET asset_id = $1, status = 'COMPLETED', updated_at = CURRENT_TIMESTAMP,
            closed_at = CURRENT_TIMESTAMP
-       WHERE id = $1`,
-      [id]
+       WHERE id = $2`,
+      [assetId, id]
     );
     await recordHistory(
       client,
@@ -742,6 +742,10 @@ export const updateRequestStatus = async (req, res, explicitStatus) => {
     if (status === "COMPLETED" && request.status !== "IN_PROGRESS") {
       await client.query("ROLLBACK");
       return res.status(409).json({ message: "Only in-progress requests can be completed" });
+    }
+    if (status === "COMPLETED" && request.request_type === "ASSET_REQUEST") {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ message: "Asset requests must be completed by issuing an asset" });
     }
     if (status === "IN_PROGRESS" && !["APPROVED", "IN_PROGRESS"].includes(request.status)) {
       await client.query("ROLLBACK");

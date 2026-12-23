@@ -194,7 +194,7 @@ CREATE TABLE requests (
 
     closed_at TIMESTAMP,
 
-    CHECK (
+    CONSTRAINT requests_asset_assignment_check CHECK (
         (
             request_type = 'MAINTENANCE'
             AND asset_id IS NOT NULL
@@ -204,7 +204,7 @@ CREATE TABLE requests (
         (
             request_type = 'ASSET_REQUEST'
             AND requested_asset_type IS NOT NULL
-            AND asset_id IS NULL
+            AND (asset_id IS NULL OR status = 'COMPLETED')
         )
     )
 );
