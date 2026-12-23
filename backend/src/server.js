@@ -16,7 +16,7 @@ dotenv.config();
 const app = express();
 
 app.use(cors({
-  origin: "https://asset-tracker-application-igkfnwuh8-vaishnavi11-pawars-projects.vercel.app",
+  origin: process.env.Frontend_Origin_URL || "http://localhost:5173",
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
   allowedHeaders: ["Content-Type", "Authorization"]
 }));
