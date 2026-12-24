@@ -4,224 +4,173 @@ Asset Tracker is an organizational asset management platform designed to simplif
 
 The platform brings employees, managers, and IT administrators together through role-based access and structured workflows. Employees can submit asset or maintenance requests, managers can review and approve requests, and IT administrators can manage inventory, employee records, and asset allocation. This creates a more organized and transparent approach to asset management, reducing manual coordination and improving visibility into organizational resources.
 
+In simple terms, Asset Tracker helps an organization answer: what equipment do we have, who is using it, and what equipment or repairs have been requested?
+
+## What the platform provides
+
+- **Authentication and account security:** email-and-password sign-in, bcrypt password hashing, short-lived JWT access tokens, refresh-token rotation through an HttpOnly cookie, logout, and protected application and API routes.
+- **Role-aware access:** permissions are assigned to database-backed roles and checked by API routes and controllers. The interface presents role-specific navigation and dashboards.
+- **User and department administration:** create and view organizational users, assign employees to departments and managers, and manage department records.
+- **Asset lifecycle management:** record assets and serial numbers, track availability and maintenance state, assign assets to employees, and view assignment details.
+- **Request workflows:** create asset or maintenance requests, follow approval and processing status, assign requests to handlers, and review request comments and history.
+- **Personal profile:** view and update contact details, department and reporting information, and change the account password.
+- **Operational visibility:** role-specific dashboards summarize the users, assets, requests, and statuses available to that role.
+- **Container and deployment support:** Docker Compose for local services, Kubernetes manifests in `kind/`, and GitHub Actions workflows for checks, security scanning, image publishing, and deployment.
+
+## Roles and access
+
+The database seeds four roles and their permissions. Access is enforced by the backend; hiding a page or action in the frontend is not the security boundary.
+
+| Role | Typical capabilities |
+| --- | --- |
+| **Super Admin** | Organization-wide access; manage users, departments, assets, and requests; create Managers and IT Admins; view the administrative dashboard. |
+| **Manager** | View employees and assets in the permitted organizational scope; create department employees; review and approve or reject employee requests; use the manager dashboard. |
+| **IT Admin** | Manage inventory, create and update assets, assign assets to employees, and process assigned requests; use the IT dashboard. |
+| **Employee** | View personal assets, create and track personal requests, and comment on requests; use the employee dashboard. |
+
+Permissions such as `asset.view_all`, `asset.assign`, `employee.create_department`, `request.approve`, and `request.resolve` define the actions available to each role. Super Admin receives all permissions defined in the seed data. A user's roles and effective permissions are included in authenticated user data and access-token claims.
+
 ## Screenshots
 
-### Login and registration
+### Login
+![Login](docs/LoginPage.png)
 
-![Login](/docs/Login.png)
-![Register](docs/Register.png)
+### Role-specific views
 
-### Dashboard
+### Super Admin
 
-![Dashboard](docs/Dashboard.png)
+![SuperAdminDashboard](docs/SuperAdminDashboard.png)
+![Departments](docs/Departments.png)
+![AssetSA](docs/AssetSA.png)
+![AssetSA2](docs/AssetSA2.png)
+![RequestsSA](docs/RequestsSA.png)
+![RequestsSA2](docs/RequestsSA2.png)
+![RequestsSA3](docs/RequestsSA3.png)
 
-### Asset management
+### Manager
 
-![Asset](docs/Asset.png)
+![ManagerDashboard](docs/ManagerDashboard.png)
+![EmployeesM](docs/EmployeesM.png)
+![RequestsM](docs/RequestsM.png)
+![AssetsM](docs/AssetsM.png)
+![ManagerProfile](docs/ManagerProfile.png)
 
-### Employee management
+### IT Admin
 
-![Employees](docs/Employees.png)
-![EmployeeInfo](docs/EmployeesInfo.png)
+![ITAdminDashboard](docs/ITAdminDashboard.png)
+![AssetsIT](docs/AssetsIT.png)
+![RequestsIT](docs/RequestsIT.png)
+![ITAProfile](docs/ITAProfile.png)
 
-## Highlights
+### Employee
 
-- JWT-based user authentication with registration, login, logout, access tokens, and refresh tokens
-- Protected application routes and protected backend APIs
-- Dashboard with asset and employee statistics
-- Asset inventory with asset type, serial number, status, assigned employee, and purchase date
-- Asset creation and editing
-- Asset filtering by status
-- Employee creation, listing, details, and assigned-asset views
-- PostgreSQL persistence with initialization and seed scripts
-- Docker Compose for local multi-container development
-- Multi-stage Dockerfiles for optimized frontend and backend images
-- Docker Hub image publishing through GitHub Actions
-- Kubernetes manifests for deployments, services, configuration, secrets, PostgreSQL storage, and frontend autoscaling
-- Automated linting, tests, dependency scanning, secret scanning, SAST, container scanning, and DAST workflows
+![EmployeeDashboard](docs/EmployeeDashboard.png)
+![AssetsE](docs/AssetsE.png)
+![RequestsE](docs/RequestsE.png)
+![EmployeeProfile](docs/EmployeeProfile.png)
 
-## Architecture
+## Application architecture
 
-```text
-                         User
-                           â”‚
-                           â–¼
-                    React + Vite UI
-                         :5173
-                           â”‚
-                           â”‚ /api requests
-                           â–¼
-                  Node.js + Express API
-                         :5000
-                           â”‚
-                           â–¼
-                    PostgreSQL database
-                         :5432
+```mermaid
+flowchart LR
+    User[User / browser] -->|HTTP| UI[React + Vite frontend<br/>port 5173]
+    UI -->|JSON API /api<br/>Bearer access token| API[Express API<br/>port 5000]
+    UI <-->|Refresh cookie| API
+    API -->|SQL via pg| DB[(PostgreSQL<br/>port 5432)]
+    DB --- Schema[Users, departments,<br/>roles, permissions,<br/>assets, requests]
 ```
 
-### CI/CD and image flow
-
-```text
-                          GitHub repository
-                                  â”‚
-                                  â–¼
-                         GitHub Actions workflows
-                                  â”‚
-            â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¼â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
-            â–¼                     â–¼                     â–¼
-       Lint and tests       Security checks       Docker build
-                                                        â”‚
-                                                        â–¼
-                                                  Docker Hub
-                                                        â”‚
-                                  â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”´â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
-                                  â–¼                                           â–¼
-                           Docker Compose                              Kubernetes cluster
-```
-
-## Technology stack
-
-### Frontend
-
-- React 19
-- React Router
-- Vite
-- Tailwind CSS
-- Lucide React icons
-- Vitest
-- ESLint
-
-### Backend
-
-- Node.js 22
-- Express 5
-- PostgreSQL client (`pg`)
-- JSON Web Tokens (`jsonwebtoken`)
-- Password hashing with `bcryptjs`
-- CORS
-- Vitest
-- ESLint
-
-### Platform and delivery
-
-- Docker and Docker Compose
-- Multi-stage Docker builds
-- Docker Hub
-- GitHub Actions
-- Kubernetes
-- PostgreSQL 17
+The frontend provides role-aware pages and calls the Express API. The API authenticates requests, applies role and permission checks, and reads or writes PostgreSQL records. PostgreSQL initialization and seed scripts are under `backend/init/postgres/`. In Docker Compose, the services share a private network; the database also has a configurable host port for local administration.
 
 ## Application modules
 
-### Authentication
+### Authentication and account profile
 
-The application supports user authentication through:
+- Sign in with an email address and password.
+- Passwords are stored as bcrypt hashes.
+- Authenticated API requests use short-lived JWT access tokens; refresh tokens are managed through an HttpOnly cookie.
+- Protected frontend routes and backend APIs require authentication.
+- Users can view and update their profile, including contact details, and change their password.
+- The profile displays the user's role, department, designation, reporting manager, account status, and member-since date.
 
-- Registration with email and password validation
-- Login with bcrypt password verification
-- Short-lived JWT access tokens
-- Refresh tokens stored for the authenticated user
-- Logout that clears the stored refresh token
-- Protected frontend routes
-- Protected asset and employee API routes
+### Role-based access control
 
-Authentication endpoints:
+The application has four roles: Super Admin, Manager, IT Admin, and Employee. Each role receives the permissions needed for its work, and the backend checks permissions before allowing protected actions.
 
-| Method | Endpoint | Access |
-| --- | --- | --- |
-| `POST` | `/api/admin/register` | Public |
-| `POST` | `/api/admin/login` | Public |
-| `POST` | `/api/admin/logout` | Authenticated |
-| `POST` | `/api/employees/login` | Public |
-| `POST` | `/api/employees/logout` | Authenticated |
+| Role | Main responsibilities |
+| --- | --- |
+| **Super Admin** | Oversee the organization, create Managers and IT Admins, manage departments and users, and access organization-wide asset and request information. |
+| **Manager** | View department employees, add employees to the department, review employee requests, and approve or reject requests. |
+| **IT Admin** | Maintain the equipment inventory, assign assets, and handle approved asset and maintenance requests. |
+| **Employee** | View personal assets, request equipment or maintenance, and track and comment on permitted requests. |
 
-### Dashboard
+### Role-specific dashboards
 
-The dashboard displays:
+- **Super Admin dashboard:** organization-level user, asset, and request summaries, including recent activity and status totals.
+- **Manager dashboard:** department and employee information with request approval visibility.
+- **IT Admin dashboard:** asset inventory and request-processing information.
+- **Employee dashboard:** personal asset and request information.
 
-- Total assets
-- Assigned assets
-- Assets under maintenance
-- Total employees
-- A summary table of registered assets
+### User and department management
+
+- Create and view employees, Managers, and IT Admins according to the acting user's permissions.
+- Store employee department, designation, and reporting-manager information.
+- Create departments and view the employees and Managers associated with a department.
+- View employee details and the assets assigned to an employee.
 
 ### Asset management
 
-Authenticated users can:
+- Create and update asset records with a name, type, serial number, and purchase date.
+- Track asset status: `AVAILABLE`, `ASSIGNED`, `UNDER_MAINTENANCE`, `RETIRED`, or `LOST`.
+- Assign assets to employees and view assignment details.
+- Employees can view assets assigned to them; inventory-wide access and changes depend on role permissions.
 
-- View all assets
-- Add new assets
-- Edit existing assets
-- Filter assets by status
-- Track asset type and serial number
-- Assign assets to employees
-- Record asset status and purchase date
+### Asset and maintenance requests
 
-Asset endpoints:
+- Submit asset requests and maintenance requests with a description and priority.
+- Track request status from approval through processing and completion.
+- Managers can approve or reject requests in their scope.
+- IT Admins can be assigned requests and process the related asset work.
+- Add comments and review request status history.
+- View and act on requests according to role permissions and request ownership or scope.
 
-| Method | Endpoint | Access |
-| --- | --- | --- |
-| `GET` | `/api/assets` | Bearer token required |
-| `GET` | `/api/assets/:id` | Bearer token required |
-| `POST` | `/api/assets` | Bearer token required |
-| `PUT` | `/api/assets/:id` | Bearer token required |
-| `DELETE` | `/api/assets/:id` | Bearer token required |
+## Technology
 
-### Employee management
-
-Authenticated users can:
-
-- Add employees
-- View all employees
-- View employee details
-- View assets assigned to an employee
-- Update employee information
-
-Employee endpoints:
-
-| Method | Endpoint | Access |
-| --- | --- | --- |
-| `POST` | `/api/employees/login` | Public |
-| `POST` | `/api/employees/logout` | ****** required |
-
-| `POST` | `/api/employees` | Bearer token required |
-| `GET` | `/api/employees` | Bearer token required |
-| `GET` | `/api/employees/:id` | Bearer token required |
-| `GET` | `/api/employees/:id/assets` | Bearer token required |
-| `PUT` | `/api/employees/:id` | Bearer token required |
+| Area | Technologies |
+| --- | --- |
+| Frontend | React 19, React Router, Vite, Tailwind CSS, Axios, Lucide React |
+| Backend | Node.js 22, Express 5, PostgreSQL (`pg`), `jsonwebtoken`, `bcryptjs` |
+| Testing and quality | Vitest, ESLint |
+| Delivery | Docker, Docker Compose, GitHub Actions, Kubernetes |
 
 ## Repository structure
 
 ```text
-Asset_Tracker_Application/
-â”œâ”€â”€ backend/
-â”‚   â”œâ”€â”€ src/
-â”‚   â”‚   â”œâ”€â”€ config/              # Database configuration
-â”‚   â”‚   â”œâ”€â”€ controllers/         # Authentication, asset, and employee logic
-â”‚   â”‚   â”œâ”€â”€ middlewares/         # JWT authentication middleware
-â”‚   â”‚   â”œâ”€â”€ routes/              # Express API routes
-â”‚   â”‚   â””â”€â”€ server.js            # API entry point
-â”‚   â”œâ”€â”€ init/postgres/           # Database initialization and seed SQL
-â”‚   â”œâ”€â”€ Dockerfile.multistage
-â”‚   â””â”€â”€ package.json
-â”œâ”€â”€ frontend/
-â”‚   â”œâ”€â”€ src/
-â”‚   â”‚   â”œâ”€â”€ components/          # Shared UI components
-â”‚   â”‚   â”œâ”€â”€ pages/               # Application screens
-â”‚   â”‚   â””â”€â”€ services/            # API and authentication services
-â”‚   â”œâ”€â”€ Dockerfile.multistage
-â”‚   â”œâ”€â”€ vite.config.js
-â”‚   â””â”€â”€ package.json
-â”œâ”€â”€ kind/                        # Kubernetes namespace, workloads, services, and storage
-â”œâ”€â”€ .github/workflows/           # CI/CD and security workflows
-â”œâ”€â”€ docker-compose.yml           # Local multi-container runtime
-â”œâ”€â”€ .env.example                 # Environment variable template
-â””â”€â”€ README.md
+.
+├── backend/
+│   ├── init/postgres/       # Database schema and seed scripts
+│   └── src/
+│       ├── config/          # Database connection
+│       ├── controllers/     # Authentication and business logic
+│       ├── middlewares/     # Authentication middleware
+│       ├── routes/          # Express API routes and permission gates
+│       └── server.js        # API entry point
+├── frontend/
+│   └── src/
+│       ├── components/      # Shared layout, navigation, and UI
+│       ├── pages/           # Dashboards and application screens
+│       └── services/        # API and domain services
+├── docs/                    # Current shared UI screenshots
+├── kind/                    # Kubernetes manifests
+├── .github/workflows/       # CI, image, security, and deployment workflows
+├── docker-compose.yml       # Local frontend, API, and database services
+├── .env.example             # Environment variable template
+└── README.md
 ```
 
 ## Environment configuration
 
-Copy the example file before running the application:
+Create a local `.env` from the template and replace its placeholder values:
 
 ```bash
 cp .env.example .env
@@ -233,25 +182,9 @@ On Windows PowerShell:
 Copy-Item .env.example .env
 ```
 
-Example local values:
+Docker Compose expects PostgreSQL connection settings, host port mappings, and JWT access and refresh secrets. For local Compose networking, use `POSTGRES_HOST=postgres` and `POSTGRES_PORT=5432`; the host-facing database port is controlled separately by `POSTGRES_HOST_PORT`. Set strong, unique values for both JWT secrets. Do not commit real credentials.
 
-```env
-POSTGRES_DB=asset_tracker
-POSTGRES_USER=postgres
-POSTGRES_PASSWORD=postgres
-POSTGRES_HOST=postgres
-POSTGRES_PORT=5432
-POSTGRES_HOST_PORT=5430
-
-BACKEND_PORT=5000
-BACKEND_HOST_PORT=5000
-FRONTEND_HOST_PORT=5173
-
-JWT_ACCESS_SECRET=replace-with-a-long-access-secret
-JWT_REFRESH_SECRET=replace-with-a-long-refresh-secret
-```
-
-Do not commit real passwords or JWT secrets. Use repository or environment secrets for shared deployments.
+The template contains placeholders and should be completed before starting the services. The current Compose definition does not pass the seed script's initial admin variables into the PostgreSQL container; configure the database bootstrap values for your environment before expecting an initial Super Admin account to be created.
 
 ## Run locally with Docker Compose
 
@@ -264,13 +197,13 @@ Do not commit real passwords or JWT secrets. Use repository or environment secre
 ### Start the application
 
 ```bash
-git clone https://github.com/vaishnavipawardottech/Asset_Tracker_Application.git
-cd Asset_Tracker_Application
+git clone https://github.com/vaishnavipawardottech/simple_nodejs_app.git
+cd simple_nodejs_app
 cp .env.example .env
 docker compose up -d
 ```
 
-On Windows PowerShell, use `Copy-Item .env.example .env` instead of `cp`.
+On Windows PowerShell, use `Copy-Item .env.example .env` instead of `cp`. Complete the environment values before bringing up the services.
 
 Check service status:
 
@@ -278,7 +211,7 @@ Check service status:
 docker compose ps
 ```
 
-Follow logs:
+Follow service logs:
 
 ```bash
 docker compose logs -f frontend
@@ -288,7 +221,6 @@ docker compose logs -f backend
 Open the application:
 
 - Frontend: <http://localhost:5173>
-- Dashboard: <http://localhost:5173/dashboard>
 - Backend health check: <http://localhost:5000/health>
 
 Stop the application:
@@ -297,17 +229,19 @@ Stop the application:
 docker compose down
 ```
 
-To remove the database volume as well:
+To also delete the persisted local database volume:
 
 ```bash
 docker compose down -v
 ```
 
-The database initialization scripts are mounted from `backend/init/postgres`. PostgreSQL data is persisted in the `postgres_data` Docker volume.
+PostgreSQL initialization scripts are mounted from `backend/init/postgres`. Database data is persisted in the `postgres_data` Docker volume.
 
 ## Run without Docker
 
-### Start the backend
+The backend requires a reachable PostgreSQL database and the environment variables described above.
+
+Start the backend:
 
 ```bash
 cd backend
@@ -315,11 +249,7 @@ npm ci
 npm start
 ```
 
-The backend listens on port `5000` by default.
-
-### Start the frontend
-
-In a second terminal:
+In another terminal, start the frontend:
 
 ```bash
 cd frontend
@@ -327,11 +257,11 @@ npm ci
 npm run dev
 ```
 
-The Vite development server listens on port `5173`. The development proxy forwards `/api` requests to the backend.
+The backend listens on port `5000` by default, and Vite serves the frontend on port `5173`.
 
-## Testing and code quality
+## Tests and code quality
 
-Run frontend checks:
+Run the frontend checks:
 
 ```bash
 cd frontend
@@ -341,7 +271,7 @@ npm run test
 npm run build
 ```
 
-Run backend checks:
+Run the backend checks:
 
 ```bash
 cd backend
@@ -493,15 +423,15 @@ The top-level workflows are currently configured for manual execution with `work
 
 ```text
 Checkout
-  â†“
+  ↓
 Install dependencies
-  â†“
+  ↓
 Lint and test frontend + backend
-  â†“
+  ↓
 Build and scan Docker images
-  â†“
+  ↓
 Push images to Docker Hub
-  â†“
+  ↓
 Deploy with Docker Compose
 ```
 
