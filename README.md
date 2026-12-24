@@ -71,16 +71,21 @@ Permissions such as `asset.view_all`, `asset.assign`, `employee.create_departmen
 
 ## Application architecture
 
-```mermaid
-flowchart LR
-    User[User / browser] -->|HTTP| UI[React + Vite frontend<br/>port 5173]
-    UI -->|JSON API /api<br/>Bearer access token| API[Express API<br/>port 5000]
-    UI <-->|Refresh cookie| API
-    API -->|SQL via pg| DB[(PostgreSQL<br/>port 5432)]
-    DB --- Schema[Users, departments,<br/>roles, permissions,<br/>assets, requests]
+```text
+User's browser
+      |
+      v
+React + Vite frontend (port 5173)
+      |  /api requests with access token
+      v
+Node.js + Express API (port 5000)
+      |  SQL queries
+      v
+PostgreSQL database (port 5432)
+  users, roles, permissions, assets, requests
 ```
 
-The frontend provides role-aware pages and calls the Express API. The API authenticates requests, applies role and permission checks, and reads or writes PostgreSQL records. PostgreSQL initialization and seed scripts are under `backend/init/postgres/`. In Docker Compose, the services share a private network; the database also has a configurable host port for local administration.
+The browser and API also exchange an HttpOnly refresh-token cookie when renewing a session. The API authenticates requests, applies role and permission checks, and reads or writes PostgreSQL records. PostgreSQL initialization and seed scripts are under `backend/init/postgres/`. In Docker Compose, the services share a private network; the database also has a configurable host port for local administration.
 
 ## Application modules
 
